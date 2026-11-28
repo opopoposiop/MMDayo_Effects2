@@ -1,0 +1,17 @@
+.DS_Store
+Thumbs.db
+
+# Local validation output
+*.log
+captures/
+screenshots/
+
+# Historical shader versions are kept locally and are not published.
+archive/
+
+# Local agent and editor state
+.codex/
+.agents/
+.idea/
+.vscode/
+*.local.*

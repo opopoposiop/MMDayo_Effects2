@@ -1,6 +1,6 @@
 # MMDayo Effects
 
-MikuMikuDayoのダンスMV向けエフェクト9種類。各フォルダのPMXが操作用モデル、PMXと同名の `.fxdayo` がシェーダーです。別の場所で使うときは依存する画像・軌跡・ポーズも含めてフォルダごとコピーしてください。
+MikuMikuDayoのダンスMV向けエフェクト10種類。各フォルダにはシェーダー（`.fxdayo`）と操作用のPMXがあります。別の場所で使うときは依存する画像・軌跡・ポーズも含めてフォルダごとコピーしてください。
 
 | フォルダ | 画面で起きること | 主な操作 |
 |---|---|---|
@@ -13,10 +13,11 @@ MikuMikuDayoのダンスMV向けエフェクト9種類。各フォルダのPMX�
 | [PoseEcho](PoseEcho/) | 踊り手が次の位置へ動いた後も、過去の形がその場に残る | 寿命・濃さ・暖色。「２コマ」は最初のポーズを省く。見本は15・30・45Fのポーズ |
 | [MMDayo_AL](MMDayo_AL/) | モデルの発光部分にぼかしと星形の光芒が加わる | `PPAL_2.pmx` の「発光強度」「ぼかし幅低減」「光芒数」 |
 | [MMDayo_SSR](MMDayo_SSR/) | 床にモデルや背景が映り込む | `MMDayo_SSR.pmx` の「センター」で反射面を移動し、`Reflectivity` で反射の強さを調整 |
+| [MMDayo_ToonShader](MMDayo_ToonShader/) | モデルに2段階のアニメ影と輪郭線を描く | `ToonAnime_32.fxdayo` をレンダラーに選び、`ToonAnime.pmx` に `initial.vmd` を適用して輪郭・影色を調整 |
 
 ## 見本を再生する
 
-以下はサンプルVMDを同梱するWristRibbonからPoseEchoまでの7作品の手順です。発光と反射床の導入方法は各フォルダのREADMEにあります。[発光の導入方法](MMDayo_AL/README.md#導入方法)・[反射床の導入方法](MMDayo_SSR/README.md#導入方法)
+以下はサンプルVMDを同梱するWristRibbonからPoseEchoまでの7作品の手順です。発光・反射床・トゥーンシェーダーの導入方法は各フォルダのREADMEにあります。[発光](MMDayo_AL/README.md#導入方法)・[反射床](MMDayo_SSR/README.md#導入方法)・[トゥーンシェーダー](MMDayo_ToonShader/README.md#動作上の前提)
 
 1. 新規シーンで [DemoDancer.pmx](Example/DemoDancer.pmx) を最初に追加し、そのモデルへ [DemoDance.vmd](Example/DemoDance.vmd) を適用します。次に [DemoStage.pmx](Example/DemoStage.pmx) を追加し、カメラへ [DemoCamera.vmd](Example/DemoCamera.vmd) を適用します。見本の長さは0〜60Fです。
 2. 試したいエフェクトのフォルダを開き、そこのPMXを追加します。そのPMXを選択したまま、同じフォルダの `エフェクト名_Sample.vmd` をモーションとして読み込み、0Fから再生します。ダンサーには `DemoDance.vmd` を割り当てます。Windows版MikuMikuDayoはv1.40を対象にしています。深度・法線・モデル番号を記録するレンダラーで試してください。公式配布の Subayai がその一例です。
@@ -63,4 +64,4 @@ blender --background --factory-startup --python-exit-code 1 --python tools/bake_
 ## ライセンス
 
 本リポジトリは [MIT License](LICENSE) で公開しています。
-発光と反射床の著作権表示は各フォルダに同梱しています。[MMDayo_ALのライセンス](MMDayo_AL/LICENSE)・[MMDayo_SSRのライセンス](MMDayo_SSR/LICENSE)
+発光・反射床・トゥーンシェーダーの著作権表示は各フォルダに同梱しています。[MMDayo_ALのライセンス](MMDayo_AL/LICENSE)・[MMDayo_SSRのライセンス](MMDayo_SSR/LICENSE)・[MMDayo_ToonShaderのライセンス](MMDayo_ToonShader/LICENSE)・[トゥーンシェーダーの第三者表記](MMDayo_ToonShader/NOTICE.md)
