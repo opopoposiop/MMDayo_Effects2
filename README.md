@@ -71,15 +71,6 @@ python TestResults/2026-11-14/build_test_scenes.py `
 
 過去のベイク不具合を再現する `TestResults/2026-11-24/probe_baker.py` は、Blenderから `--mmd-tools-dir "C:/path/to/blender_org" --legacy-source "C:/path/to/old_bake_motion.py"` を渡して実行します。旧版のベイクツールは再現用の入力として別途用意します。公開する検証記録では、個人の保存場所を `<USER_PROFILE>`・`<REPOSITORY>` に置き換えています。記録中の旧ハッシュ・コミット番号は当時の検証対象の識別子で、このリポジトリの新しい履歴とは異なります。画像・モーション・キーフレームは変更していません。`python -m unittest discover -s tests -p test_public_metadata.py -v` で、Git管理下のファイルに個人のパスが再混入していないか確認できます。
 
-## 確認した範囲
-
-Apple M2 Maxで、ViewerのPMX読込処理から7作すべての同名シェーダーを検出し、動画書き出し用レンダラーで同梱シーンの53Fを640×360で描画しました。7作ともONで画素が変わり、消去モーフ1の画像はエフェクト未添付の基準画像と全RGB画素が一致しました。同じFを新しい描画セッションで再度描いた結果も一致しました。GUIでの操作、連続再生、完成動画の復号は未検証です。[53Fの比較画像](Example/Effects-53F.png)
-
-Windows向けにはMikuMikuDayo v1.40配布ヘッダーを使って全23段のシェーダーのShader Model 6.6 DXILを生成しました。
-
-2026年11月14日、WindowsのMikuMikuDayo **v1.30 / Subayai / GeForce RTX 5060 Ti** の実アプリで7作を読み込み、53Fの表示と0〜60Fの連続再生を確認しました。基準・7作ON・全消去・刺繍単独の4条件で、各61枚を640×360へPNG連番出力しました。全消去は全61Fで基準と全RGB画素が一致し、刺繍単独の53Fでは袖の範囲だけ483画素が変化しました。[比較画像](TestResults/2026-11-14/comparison-53F.png)・[再生プレビュー](TestResults/2026-11-14/all-effects-preview.gif)・[検証記録](TestResults/2026-11-14/test-report.txt)。v1.40の実アプリ、残る6作の単独出力、別モデル、全モーフ、長時間再生、MP4符号化は未検証です。
-
-Blender 5.2.3とMMD Toolsで同梱のPMX/VMDを読み込み、別フォルダに再ベイクしました。左右の手首各61点、着地2件、袖UVの180点、3ポーズの三角形頂点8,136点を同梱表と照合しました。最大の座標差は0.000007 PMX単位未満です。
 
 ## ライセンス
 
