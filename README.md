@@ -55,22 +55,6 @@ blender --background --factory-startup --python-exit-code 1 --python tools/bake_
 - ベイクは指定範囲の各整数VMDフレームを評価します。リボンは隣接2点を補間し、見本の最終Fを過ぎると尾が消えます。コマ残しは指定した3ポーズの形状を保持するため、使用するGPUメモリとシェーダー容量はモデルの面数に応じて増えます。
 - VMDから対象モデルのボーンアニメーションが生成されなかった場合は、静止データを出力せずエラーで停止します。モーションの対象モデルとボーン名を確認してください。
 
-## テストシーンを別の場所で使う
-
-[生成スクリプト](TestResults/2026-11-14/build_test_scenes.py)で、利用するMikuMikuDayoとMMD Toolsの配置を指定します。`--app-dir` は実行ファイルがあるフォルダー、`--pmx-module` は拡張内の `core/pmx/__init__.py` です。Pythonとインストール済みのMMD Toolsを使用します。
-
-```powershell
-python TestResults/2026-11-14/build_test_scenes.py `
-  --app-dir "C:/Apps/MikuMikuDayo" `
-  --pmx-module "C:/path/to/mmd_tools/core/pmx/__init__.py"
-```
-
-生成される10シーンはモデルを相対パスで参照するため、リポジトリごと別フォルダーへ移動できます。アプリのインストール場所が変わる場合は、移動先の `--app-dir` で再生成してください。画像の保存先はアプリの現在のOutput設定を引き継ぎます。連番出力の前に、各シーンの保存先をOutputの `browse...` で指定します。`--output-dir` でリポジトリ内の別フォルダーにも生成できます。
-
-回帰テストは、`MMD_TOOLS_PMX_MODULE` に上記のPMXモジュールを設定して `python -m unittest discover -s tests -p test_scene_paths.py -v` で実行できます。ベイクの実データテストは、`blender --background --factory-startup --python-exit-code 1 --python tests/test_bake_motion.py -- --mmd-tools-dir "C:/path/to/blender_org"` で実行します。最後のパスには `mmd_tools` フォルダーの親を指定します。
-
-過去のベイク不具合を再現する `TestResults/2026-11-24/probe_baker.py` は、Blenderから `--mmd-tools-dir "C:/path/to/blender_org" --legacy-source "C:/path/to/old_bake_motion.py"` を渡して実行します。旧版のベイクツールは再現用の入力として別途用意します。公開する検証記録では、個人の保存場所を `<USER_PROFILE>`・`<REPOSITORY>` に置き換えています。記録中の旧ハッシュ・コミット番号は当時の検証対象の識別子で、このリポジトリの新しい履歴とは異なります。画像・モーション・キーフレームは変更していません。`python -m unittest discover -s tests -p test_public_metadata.py -v` で、Git管理下のファイルに個人のパスが再混入していないか確認できます。
-
 
 ## ライセンス
 
