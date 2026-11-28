@@ -1,6 +1,6 @@
 # MMDayo Effects
 
-ダンスMV向けの7つのエフェクト。各フォルダ内の同名PMXが操作用モデル、同名の `.fxdayo` がシェーダーです。別の場所で使うときは依存する画像・軌跡・ポーズも含めてフォルダごとコピーしてください。
+MikuMikuDayoのダンスMV向けエフェクト9種類。各フォルダのPMXが操作用モデル、PMXと同名の `.fxdayo` がシェーダーです。別の場所で使うときは依存する画像・軌跡・ポーズも含めてフォルダごとコピーしてください。
 
 | フォルダ | 画面で起きること | 主な操作 |
 |---|---|---|
@@ -11,8 +11,12 @@
 | [StepRipple](StepRipple/) | 左右の靴が着地した場所を中心に、水平な床へ二重の輪が広がる | 床原点の骨、半径・寿命・暖色。見本の着地は23Fと50F |
 | [CostumeEmbroidery](CostumeEmbroidery/) | 対象の袖の縫い取りに沿って光が走る | 対象番号・位相・光の幅。見本は最初に読み込んだダンサーの左袖 |
 | [PoseEcho](PoseEcho/) | 踊り手が次の位置へ動いた後も、過去の形がその場に残る | 寿命・濃さ・暖色。「２コマ」は最初のポーズを省く。見本は15・30・45Fのポーズ |
+| [MMDayo_AL](MMDayo_AL/) | モデルの発光部分にぼかしと星形の光芒が加わる | `PPAL_2.pmx` の「発光強度」「ぼかし幅低減」「光芒数」 |
+| [MMDayo_SSR](MMDayo_SSR/) | 床にモデルや背景が映り込む | `MMDayo_SSR.pmx` の「センター」で反射面を移動し、`Reflectivity` で反射の強さを調整 |
 
 ## 見本を再生する
+
+以下はサンプルVMDを同梱するWristRibbonからPoseEchoまでの7作品の手順です。発光と反射床の導入方法は各フォルダのREADMEにあります。[発光の導入方法](MMDayo_AL/README.md#導入方法)・[反射床の導入方法](MMDayo_SSR/README.md#導入方法)
 
 1. 新規シーンで [DemoDancer.pmx](Example/DemoDancer.pmx) を最初に追加し、そのモデルへ [DemoDance.vmd](Example/DemoDance.vmd) を適用します。次に [DemoStage.pmx](Example/DemoStage.pmx) を追加し、カメラへ [DemoCamera.vmd](Example/DemoCamera.vmd) を適用します。見本の長さは0〜60Fです。
 2. 試したいエフェクトのフォルダを開き、そこのPMXを追加します。そのPMXを選択したまま、同じフォルダの `エフェクト名_Sample.vmd` をモーションとして読み込み、0Fから再生します。ダンサーには `DemoDance.vmd` を割り当てます。Windows版MikuMikuDayoはv1.40を対象にしています。深度・法線・モデル番号を記録するレンダラーで試してください。公式配布の Subayai がその一例です。
@@ -59,3 +63,4 @@ blender --background --factory-startup --python-exit-code 1 --python tools/bake_
 ## ライセンス
 
 本リポジトリは [MIT License](LICENSE) で公開しています。
+発光と反射床の著作権表示は各フォルダに同梱しています。[MMDayo_ALのライセンス](MMDayo_AL/LICENSE)・[MMDayo_SSRのライセンス](MMDayo_SSR/LICENSE)

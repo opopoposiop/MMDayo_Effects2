@@ -1,0 +1,663 @@
+﻿[YRZFX]
+{
+    "fx": {
+        "cereal_class_version": 0,
+        "category": "postprocess",
+        "controllers": [
+            { "name":"C_SizeX",       "controllerName":"(self)", "item":"FloorSizeX",   "type":"float", "slider":{"min":0.0, "max":10.0, "def":0.0} },
+            { "name":"C_SizeZ",       "controllerName":"(self)", "item":"FloorSizeZ",   "type":"float", "slider":{"min":0.0, "max":10.0, "def":0.0} },
+            { "name":"C_Reflectivity","controllerName":"(self)", "item":"Reflectivity", "type":"float", "slider":{"min":0.0, "max":1.0, "def":1.0} },
+            { "name":"C_off",         "controllerName":"(self)", "item":"off",          "type":"float" },
+            { "name":"C_FloorCenter", "controllerName":"(self)", "item":"センター",      "type":"float3" }
+        ],
+        "samplers": [
+            { "name":"samp", "filter":"LINEAR", "addressU":"CLAMP", "addressV":"CLAMP" }
+        ],
+        "textures": [
+            { "name":"MirrorScene", "format":"R16G16B16A16_FLOAT", "view":"RTV" },
+            { "name":"MirrorZ",     "format":"D32_FLOAT",          "view":"DSV" },
+            { "name":"ReflectBuf",  "format":"R16G16B16A16_FLOAT", "view":"RTV" }
+        ],
+        "passes": [
+            {
+                "name":"MirrorScene", "type":"rasterizer",
+                "vertexShader":"MirrorVS", "pixelShader":"MirrorPS",
+                "RTV":[{ "name":"MirrorScene", "clear":true, "value":{"x":0,"y":0,"z":0,"w":0} }],
+                "DSV":{"name":"MirrorZ", "clear":true, "depth":1.0},
+                "rasterizerDesc": { "cullMode": "none" },
+                "rasterModelTarget":"other",
+                "blendDesc": {
+                    "renderTarget0": {
+                        "blendEnable": true,
+                        "srcBlend": "src_alpha", "destBlend": "inv_src_alpha", "blendOp": "add",
+                        "srcBlendAlpha": "one", "destBlendAlpha": "inv_src_alpha", "blendOpAlpha": "add"
+                    }
+                }
+            },
+            {
+                "name":"DrawReflect", "type":"postprocess",
+                "vertexShader":"VS", "pixelShader":"PS",
+                "RTV":[{ "name":"ReflectBuf", "clear":true, "value":{"x":0,"y":0,"z":0,"w":0} }]
+            },
+            { "name":"Composite", "type":"postprocess", "vertexShader":"VS", "pixelShader":"PS" }
+        ]
+    }
+}
+[HLSL]
+#include <resources_pp.hlsli>
+#include <yrz.hlsli>
+using namespace Dayo;
+using namespace YRZ;
+
+// ============================================================
+// このファイルを調整する方へ（非エンジニア向け）
+// ============================================================
+// このエフェクトは「床の位置を求める → 複数の方法で映り込みを探す
+// → 信頼できる結果を選ぶ → 元の画面へ合成する」という順序で動作します。
+//
+// 【ユーザーが変更してよい箇所】
+// 通常はこのソースを編集せず、MMDayo_SSR.pmx の次のモーフとボーンを操作してください。
+//   FloorSizeX   : 床の横幅。1.0 で 1000 MMD 座標単位
+//   FloorSizeZ   : 床の奥行き。1.0 で 1000 MMD 座標単位
+//   Reflectivity : 反射率。0.0 で反射なし、0.8 で 80%、1.0 で 100%
+//   off          : エフェクトの無効化。0.0 で有効、1.0 で無効
+//   センター(X/Y/Z) : 反射面のワールドX/Y/Z位置。
+//
+// 見た目をさらに調整したい場合は、直後の「見た目の調整値」のうち、
+// [調整可] と書かれた定数だけを少しずつ変更してください。
+// 変更前の値を控え、1 項目ずつ変更すると元へ戻しやすくなります。
+//
+// 【変更不可の箇所】
+// ファイル先頭の [YRZFX]、controllers / textures / passes の名前、
+// #include、シェーダー関数名、SV_ から始まる入出力、行列・深度・UV の計算、
+// #ifdef YRZ_PASS_... の条件は変更しないでください。
+// これらは MikuMikuDayo と各描画工程を接続するための約束事です。
+// 名前や順序が一致しないと、画面が映らない、反射が消える、または
+// エフェクトを読み込めなくなる可能性があります。
+//
+// 【Codex 用覚書】
+// ・実装コードでは HOW（どのように処理するか）を明確にする。
+// ・テストコードでは WHAT（何を確認するか）を明確にする。
+// ・コミットログでは WHY（なぜ変更するか）を明確にする。
+// ・コードコメントでは WHY NOT（なぜ単純な別案を採らないか）も残す。
+// ・修正時は既存の定数名、パス名、リソース名、モーフとの対応を維持する。
+// ・見た目の修正は一度に一要素とし、暗い物体、白い背景、床の端、
+//   カメラの近距離／遠距離、透過材質、off モーフで回帰確認する。
+
+// ============================================================
+// MikuMikuDayo から受け取る値
+// ============================================================
+// Time と Resolution は resources_pp.hlsli の ViewCB から提供されます。
+// C_ で始まる値は、先頭の controllers と PMX のモーフ／ボーンを経由して届きます。
+// ScreenTexture は現在の画面、NormalDepth は法線・深度情報です。
+// samp は先頭の samplers で宣言された、画像を滑らかに読むための設定です。
+
+// ============================================================
+// 見た目の調整値
+// ============================================================
+// [調整可] 床サイズのモーフ値 1.0 を何 MMD 座標単位として扱うか。
+static const float BaseFloorUnitMMD = 1000.0;
+// [予約値・変更不要] グリッド線用の値。現在の処理からは参照されないため、
+// 値を変えても表示は変わらない。
+static const float GridThickness = 0.018;
+static const float GridOpacity = 0.0;
+// [調整可] 床の端を自然にぼかす幅。大きいほど境界が柔らかくなる。
+static const float FloorFeatherMMD = 0.75;
+// [予約値・変更不要] 距離に関する基準値。現在は反射の見た目に影響しない。
+static const float ReflectionNearMMD = 2.0;
+static const float ReflectionFarMMD = 45.0;
+// [調整可] 画面内反射の強さ、代替反射の強さ、折り返し反射の混合率。
+static const float SourceFloorReflectionScale = 0.22;
+static const float FallbackReflectionScale = 1.00;
+static const float FoldedReflectionWeight = 0.38;
+// [調整可] 反射全体の明るさ、検出感度、床の明るさ、色味、コントラスト。
+static const float ReflectionGain = 1.08;
+static const float ReflectionAvailabilityGain = 8.0;
+static const float ReflectionFloorBrightness = 1.00;
+static const float ReflectionFloorLift = 0.000;
+static const float3 ReflectionColorBalance = float3(0.92, 0.98, 1.14);
+static const float ReflectionContrast = 1.07;
+
+// [調整可] 最終合成で残す床の細部。上げすぎると輪郭がざらつく。
+static const float CompositeFloorDetailStrength = 0.62;
+static const float CompositeFloorDetailClamp = 0.075;
+// [上級者向け・原則変更不要] 以下は反射の判定・探索・深度許容値。
+// 値は相互に依存するため、見た目の好みだけで個別に変えない。
+static const float MirrorSceneAlphaGain = 3.20;
+static const float MirrorSceneColorScale = 0.97;
+static const float ReflectionAlphaSampleScale = 0.58;
+static const float WhiteFallbackLumaStart = 0.62;
+static const float WhiteFallbackLumaEnd = 0.90;
+static const float WhiteFallbackChromaStart = 0.055;
+static const float WhiteFallbackChromaEnd = 0.260;
+static const float FloorDepthToleranceMin = 0.30;
+static const float FloorDepthToleranceScale = 0.018;
+static const int RoomSearchSteps = 28;
+static const float RoomSearchStepUV = 0.018;
+static const float RoomProjectionHeightA = 0.8;
+static const float RoomProjectionHeightB = 2.0;
+static const float RoomProjectionHeightC = 3.6;
+static const float SSRStartBiasMMD = 0.12;
+static const float SSRStepMMD = 0.36;
+static const float SSRThicknessBaseMMD = 0.85;
+static const float SSRThicknessScale = 0.010;
+static const int SSRSteps = 96;
+// [変更不可] 反射面の基準座標。実際の反射面はMMDayo_SSR.pmxの
+// 「センター」ボーンのX/Y/Z座標を加えて決める。
+// WHY NOT: 床の高さを各処理へ個別に埋め込むと、交差判定と鏡像化の面がずれる。
+static const float FloorYBase = 0.0;
+
+// HOW: コントローラーPMXのセンターXを、床範囲の中心位置へ変換する。
+// WHY NOT: Xを使わず原点固定にすると、床を横へ動かしたとき反射範囲だけが残る。
+float GetReflectionFloorX()
+{
+    return C_FloorCenter.x;
+}
+
+// HOW: コントローラーPMXのセンターZを、床範囲の奥行き方向の中心位置へ変換する。
+// WHY NOT: Zを原点固定にすると、床を奥行き方向へ動かしたとき反射範囲だけが残る。
+float GetReflectionFloorZ()
+{
+    return C_FloorCenter.z;
+}
+
+// HOW: コントローラーPMXのセンターYを、全描画パス共通の反射面高さへ変換する。
+// WHY NOT: 各描画パスへ個別のY値を渡すと、交差判定と鏡像化の面がずれる。
+float GetReflectionFloorY()
+{
+    return FloorYBase + C_FloorCenter.y;
+}
+
+
+// HOW: 投影行列とビュー行列を逆変換し、画面上の点をワールド座標へ戻せる
+// 行列を作る。Perspective の分岐は透視投影と平行投影の両方に対応する。
+// WHY NOT: 一方の投影だけを前提にすると、カメラ設定を変えた際に床がずれる。
+float4x4 GetInvViewProjectionMatrixLocal()
+{
+    float4x4 invProjection = Perspective ? InverseProjectionMatrix(ProjectionMatrix) : InverseOrthoProjectionMatrix(ProjectionMatrix);
+    float4x4 invView = InverseRTMatrix(ViewMatrix);
+    return mul(invProjection, invView);
+}
+
+struct VSO {
+    float4 position : SV_POSITION;
+    float2 uv       : TEXCOORD0;
+};
+
+VSO VS(float4 pos : POSITION, float2 uv : TEXCOORD)
+{
+    VSO o = (VSO)0;
+    o.position = pos;
+    o.uv = uv;
+    return o;
+}
+
+float LineMask(float coord, float thickness)
+{
+    // HOW: 座標の小数部分から線までの距離を測り、画面解像度に応じて
+    // 境界を滑らかにする。将来グリッド表示を戻す場合に使用する補助関数。
+    float distToLine = abs(frac(coord + 0.5) - 0.5);
+    float aa = max(fwidth(coord), 0.0001);
+    return 1.0 - smoothstep(thickness, thickness + aa, distToLine);
+}
+
+float3 CameraRay(float2 uv)
+{
+    // HOW: 各ピクセルからシーンへ伸びる視線方向を求める。
+    // WHY NOT: 常に CameraForward を使うと、透視投影で画面端ほど位置がずれる。
+    if (Perspective) {
+        float3 p = Transform(float3((uv * 2.0 - 1.0) * float2(1.0, -1.0), 0.0), GetInvViewProjectionMatrixLocal());
+        return normalize(p - CameraPosition);
+    }
+    return normalize(CameraForward);
+}
+
+bool IntersectFloor(float2 uv, out float3 floorPos, out float floorViewZ)
+{
+    // HOW: カメラの視線と GetReflectionFloorY() の水平面が交わる位置を計算する。
+    // 平行、カメラの背後、深度が無効な場合は床なしとして false を返す。
+    float3 ray = CameraRay(uv);
+    float denom = ray.y;
+    if (abs(denom) < 1e-5) {
+        floorPos = 0;
+        floorViewZ = 0;
+        return false;
+    }
+
+    float t = (GetReflectionFloorY() - CameraPosition.y) / denom;
+    if (t <= 0.0) {
+        floorPos = 0;
+        floorViewZ = 0;
+        return false;
+    }
+
+    floorPos = CameraPosition + ray * t;
+    floorViewZ = Transform(floorPos, ViewMatrix).z;
+    return floorViewZ > 0.0;
+}
+
+float SourceFloorMask(float2 sourceUV)
+{
+    // HOW: 指定した画面位置が、床面または背景として扱えるか深度で判定する。
+    // WHY NOT: 色だけで床を判定すると、床と同色の人物や背景を誤認しやすい。
+    float3 sourceFloorPos;
+    float sourceFloorViewZ;
+    if (!IntersectFloor(sourceUV, sourceFloorPos, sourceFloorViewZ)) {
+        return 0.0;
+    }
+
+    uint2 sourcePix = min(uint2(sourceUV * float2(Resolution.xy)), uint2(Resolution.xy) - 1);
+    float sourceSceneZ = NormalDepth[sourcePix].w;
+    return (sourceSceneZ == 0.0 || sourceSceneZ > sourceFloorViewZ - 0.05) ? 1.0 : 0.0;
+}
+
+float4 SampleScreenSoft(float2 sampleUV, float2 texelSize)
+{
+    // HOW: 中央と上下を混ぜ、代替反射のギザつきやちらつきを軽減する。
+    // WHY NOT: 大きなぼかしは人物や小物の輪郭まで失わせるため、5 点未満に留める。
+    float2 dy = float2(0.0, texelSize.y * 1.25);
+    float4 color = ScreenTexture.SampleLevel(samp, sampleUV, 0) * 0.74;
+    color += ScreenTexture.SampleLevel(samp, sampleUV + dy, 0) * 0.13;
+    color += ScreenTexture.SampleLevel(samp, sampleUV - dy, 0) * 0.13;
+    return color;
+}
+
+float4 SampleMirrorSceneSoft(float2 sampleUV, float2 texelSize)
+{
+    // HOW: 鏡像専用テクスチャを縦方向の 5 点で合成する。
+    // WHY NOT: 横方向までぼかすと、床上の接地点が横へにじみやすい。
+    float2 dy1 = float2(0.0, texelSize.y * 1.25);
+    float2 dy2 = float2(0.0, texelSize.y * 2.50);
+    float4 color = MirrorScene.SampleLevel(samp, sampleUV, 0) * 0.68;
+    color += MirrorScene.SampleLevel(samp, sampleUV + dy1, 0) * 0.13;
+    color += MirrorScene.SampleLevel(samp, sampleUV - dy1, 0) * 0.13;
+    color += MirrorScene.SampleLevel(samp, sampleUV + dy2, 0) * 0.03;
+    color += MirrorScene.SampleLevel(samp, sampleUV - dy2, 0) * 0.03;
+    return color;
+}
+float3 SampleNonFloorNeighborhood(float2 centerUV, float2 texelSize)
+{
+    // HOW: SSR の命中点周辺から床ではない色を優先して平均し、
+    // 深度境界に混ざった床色を減らす。
+    float2 offsets[5] = {
+        float2(0.0, 0.0),
+        float2(1.5, 0.0),
+        float2(-1.5, 0.0),
+        float2(0.0, 1.5),
+        float2(0.0, -1.5)
+    };
+
+    float3 accum = 0.0;
+    float weightSum = 0.0;
+    [unroll]
+    for (int i = 0; i < 5; ++i) {
+        float2 uv = centerUV + offsets[i] * texelSize;
+        if (any(uv < 0.0) || any(uv > 1.0)) {
+            continue;
+        }
+
+        float nonFloor = 1.0 - SourceFloorMask(uv);
+        float weight = (i == 0 ? 0.50 : 0.125) * lerp(SourceFloorReflectionScale, 1.0, nonFloor);
+        accum += SampleScreenSoft(uv, texelSize).rgb * weight;
+        weightSum += weight;
+    }
+
+    return (weightSum > 0.0001) ? (accum / weightSum) : ScreenTexture.SampleLevel(samp, centerUV, 0).rgb;
+}
+
+float4 SampleFoldedScreenReflection(float2 uv, float mirrorAxisY, float2 texelSize, out float hitMask)
+{
+    // HOW: 床の基準線を挟んで画面を上下反転し、簡易的な反射候補を作る。
+    // WHY NOT: この方法だけでは画面外の物体や奥行きを正しく扱えないため、
+    // SSR と投影反射が取れない場合の補助として使用する。
+    float2 mirrorUV = float2(uv.x, 2.0 * mirrorAxisY - uv.y);
+    if (any(mirrorUV < 0.0) || any(mirrorUV > 1.0)) {
+        hitMask = 0.0;
+        return float4(0.0, 0.0, 0.0, 0.0);
+    }
+
+    float floorSource = SourceFloorMask(mirrorUV);
+    if (floorSource < 0.5) {
+        hitMask = FallbackReflectionScale;
+        return SampleScreenSoft(mirrorUV, texelSize);
+    }
+
+    float2 roomUV = mirrorUV;
+    [loop]
+    for (int i = 0; i < RoomSearchSteps; ++i) {
+        roomUV.y -= RoomSearchStepUV;
+        if (any(roomUV < 0.0) || any(roomUV > 1.0)) {
+            break;
+        }
+
+        if (SourceFloorMask(roomUV) < 0.5) {
+            float distanceFade = 1.0 - (float)i / (float)RoomSearchSteps;
+            hitMask = FallbackReflectionScale * lerp(0.72, 1.0, distanceFade);
+            return SampleScreenSoft(roomUV, texelSize);
+        }
+    }
+
+    hitMask = FallbackReflectionScale * SourceFloorReflectionScale;
+    return SampleScreenSoft(mirrorUV, texelSize);
+}
+float TryProjectedRoomSample(float3 floorPos, float3 reflectionRay, float targetHeight, float2 texelSize, inout float3 accum, inout float weightSum, float weight)
+{
+    // HOW: 反射方向が指定した高さへ到達する位置を画面へ投影し、
+    // 部屋や背景の色候補として加重平均へ追加する。
+    // WHY NOT: 画面外や床面をそのまま採用すると、不自然な帯や二重の床が映る。
+    if (reflectionRay.y <= 0.0001) {
+        return 0.0;
+    }
+
+    float t = (targetHeight - floorPos.y) / reflectionRay.y;
+    if (t <= 0.0) {
+        return 0.0;
+    }
+
+    float3 samplePos = floorPos + reflectionRay * t;
+    float2 sampleUV = Project(samplePos, ViewProjectionMatrix);
+    if (any(sampleUV < 0.0) || any(sampleUV > 1.0)) {
+        return 0.0;
+    }
+
+    float floorSource = SourceFloorMask(sampleUV);
+    float sampleWeight = weight * lerp(1.0, SourceFloorReflectionScale, floorSource);
+    accum += SampleScreenSoft(sampleUV, texelSize).rgb * sampleWeight;
+    weightSum += sampleWeight;
+    return sampleWeight;
+}
+
+float4 SampleProjectedRoomReflection(float3 floorPos, float3 cameraRay, float2 texelSize, out float hitMask)
+{
+    // HOW: 低・中・高の 3 高度から色を集め、壁や部屋らしい反射を補う。
+    // WHY NOT: 1 高度だけに固定すると、カメラ角度によって候補が急に消える。
+    hitMask = 0.0;
+    float3 reflectionRay = reflect(cameraRay, float3(0.0, 1.0, 0.0));
+
+    float3 accum = 0.0;
+    float weightSum = 0.0;
+    TryProjectedRoomSample(floorPos, reflectionRay, RoomProjectionHeightA, texelSize, accum, weightSum, 0.45);
+    TryProjectedRoomSample(floorPos, reflectionRay, RoomProjectionHeightB, texelSize, accum, weightSum, 0.35);
+    TryProjectedRoomSample(floorPos, reflectionRay, RoomProjectionHeightC, texelSize, accum, weightSum, 0.20);
+
+    if (weightSum > 0.001) {
+        hitMask = saturate(weightSum);
+        return float4(accum / weightSum, 1.0);
+    }
+
+    return float4(0.0, 0.0, 0.0, 0.0);
+}
+
+float4 SamplePlanarSSRReflection(float3 floorPos, float3 cameraRay, float2 texelSize, out float hitMask)
+{
+    // HOW: 床で反射した光線を少しずつ進め、画面の深度と一致する物体を探す。
+    // 候補のうち、深度・非床・距離の条件が最も良い点を反射色にする。
+    // WHY NOT: 最初の候補だけで打ち切ると床自身や薄い物体を誤検出しやすい。
+    hitMask = 0.0;
+
+    float3 reflectionRay = reflect(cameraRay, float3(0.0, 1.0, 0.0));
+    if (reflectionRay.y <= 0.0001) {
+        return float4(0.0, 0.0, 0.0, 0.0);
+    }
+
+    float bestWeight = 0.0;
+    float2 bestHitUV = 0.0;
+    bool hasBestHit = false;
+    float3 rayPos = floorPos + reflectionRay * SSRStartBiasMMD;
+
+    [loop]
+    for (int i = 0; i < SSRSteps; ++i) {
+        rayPos += reflectionRay * SSRStepMMD;
+
+        float2 hitUV = Project(rayPos, ViewProjectionMatrix);
+        if (any(hitUV < 0.0) || any(hitUV > 1.0)) {
+            continue;
+        }
+
+        uint2 hitPix = min(uint2(hitUV * float2(Resolution.xy)), uint2(Resolution.xy) - 1);
+        float sceneZ = NormalDepth[hitPix].w;
+        if (sceneZ <= 0.0) {
+            continue;
+        }
+
+        float rayViewZ = Transform(rayPos, ViewMatrix).z;
+        float thickness = max(SSRThicknessBaseMMD, rayViewZ * SSRThicknessScale);
+        float depthWeight = saturate(1.0 - abs(sceneZ - rayViewZ) / thickness);
+        float objectWeight = 1.0 - SourceFloorMask(hitUV);
+        float distanceWeight = 1.0 - (float)i / (float)SSRSteps;
+        float weight = depthWeight * objectWeight * distanceWeight;
+
+        if (weight > bestWeight) {
+            bestWeight = weight;
+            bestHitUV = hitUV;
+            hasBestHit = true;
+        }
+    }
+
+    if (hasBestHit && bestWeight > 0.02) {
+        hitMask = saturate(bestWeight * 2.5 + 0.35);
+        return float4(SampleNonFloorNeighborhood(bestHitUV, texelSize), 1.0);
+    }
+
+    return float4(0.0, 0.0, 0.0, 0.0);
+}
+// ============================================================
+// 鏡像シーン描画パス
+// ============================================================
+// HOW: モデルを床面の下へ反転して専用テクスチャ MirrorScene に描く。
+// 画面内探索より実体の形を保ちやすく、暗い物体でも反射を取得できる。
+// [変更不可] YRZ_PASS_MirrorScene、MirrorVS、MirrorPS、各 SV_ セマンティクス。
+#ifdef YRZ_PASS_MirrorScene
+
+struct MirrorVSO {
+    float4 position : SV_POSITION;
+    float2 uv       : TEXCOORD0;
+    float3 normal   : NORMAL;
+    float mirrorSide : TEXCOORD1;
+};
+
+MirrorVSO MirrorVS(float4 pos : POSITION, float3 normal : NORMAL, float3 tangent : TANGENT, float2 uv : TEXCOORD)
+{
+    MirrorVSO o = (MirrorVSO)0;
+
+    // HOW: カメラと同じ床側にある面だけを残すための値を作る。
+    // WHY NOT: 全面を反転描画すると、床の裏面や部屋の外殻が特定距離で
+    // MirrorScene 全体を覆い、反射対象が見えなくなる。
+    float reflectionFloorY = GetReflectionFloorY();
+    o.mirrorSide = min(pos.y - reflectionFloorY, CameraPosition.y - reflectionFloorY);
+
+    // HOW: 床面を境に Y 座標と法線を反転して鏡像を作る。
+    float4 mirroredPos = pos;
+    mirroredPos.y = 2.0 * reflectionFloorY - mirroredPos.y;
+    o.position = mul(mirroredPos, ViewProjectionMatrix);
+    o.uv = uv;
+    o.normal = normalize(float3(normal.x, -normal.y, normal.z));
+    return o;
+}
+
+float4 MirrorPS(MirrorVSO input, uint iFace : SV_PrimitiveID, bool vface : SV_IsFrontFace) : SV_TARGET
+{
+    // HOW: mirrorSide が負の面を描画対象から外す。
+    clip(input.mirrorSide);
+
+    // HOW: MMD 材質とテクスチャの乗算色・加算色を反映し、
+    // 元モデルに近い色と透明度で鏡像を描く。
+    MMDMaterial mat = MMDMaterials[ModelIndex][Faces[ModelIndex][iFace]];
+    float4 tex = 1.0;
+    if (mat.tex >= 0) {
+        uint texBase = TextureTable[ModelIndex];
+        tex = Textures[NonUniformResourceIndex(texBase + mat.tex)].Sample(samp, input.uv);
+        tex = float4(tex.rgb * mat.textureMulValue.rgb + mat.textureAddValue.rgb,
+                     tex.a   * mat.textureMulValue.a   + mat.textureAddValue.a);
+    }
+
+    float4 albedo = float4(mat.diffuse.rgb, mat.diffuse.a) * tex;
+    if (albedo.a <= 0.001) {
+        // WHY NOT: ほぼ透明な画素を残すと、透明部分まで反射を遮ってしまう。
+        discard;
+    }
+
+    float3 n = normalize(input.normal);
+    float ndl = saturate(dot(n, -LightDirection));
+    float3 lit = albedo.rgb * saturate(mat.ambient * 0.90 + LightColor * lerp(0.30, 0.95, ndl));
+    return float4(saturate(lit), albedo.a);
+}
+
+#endif
+// ============================================================
+// 反射画像の作成パス
+// ============================================================
+// HOW: 各ピクセルが床かを判定し、SSR・部屋投影・画面折り返し・鏡像描画を
+// 信頼度に応じて合成して ReflectBuf に保存する。
+// [変更不可] YRZ_PASS_DrawReflect と PS の入出力。
+#ifdef YRZ_PASS_DrawReflect
+
+float4 PS(VSO input) : SV_TARGET
+{
+    float2 uv = input.uv;
+    uint2 pix = uint2(input.position.xy);
+    float4 sceneColor = ScreenTexture.Sample(samp, uv);
+
+    float off = saturate(C_off);
+    // HOW: PMX モーフ値を MMD 座標の床サイズへ換算する。
+    float sizeX = max(C_SizeX, 0.0) * BaseFloorUnitMMD;
+    float sizeZ = max(C_SizeZ, 0.0) * BaseFloorUnitMMD;
+    float2 renderSize = max(float2((float)Resolution.x, (float)Resolution.y), float2(1.0, 1.0));
+    float2 texelSize = 1.0 / renderSize;
+
+    float3 cameraRay = CameraRay(uv);
+    float3 floorPos;
+    float floorViewZ;
+    bool floorHit = IntersectFloor(uv, floorPos, floorViewZ);
+    float floorCameraDistance = floorHit ? length(floorPos - CameraPosition) : ReflectionFarMMD;
+
+    // HOW: ワールド床位置からセンターXを引き、移動後の床ローカル座標で範囲を判定する。
+    // WHY NOT: ワールド原点のまま判定すると、センターXを動かしても反射床の端が動かない。
+    float localX = floorPos.x - GetReflectionFloorX();
+    // HOW: ワールド床位置からセンターZを引き、移動後の床ローカル座標で範囲を判定する。
+    // WHY NOT: ワールド原点のまま判定すると、センターZを動かしても反射床の端が動かない。
+    float localZ = floorPos.z - GetReflectionFloorZ();
+
+    float halfX = sizeX * 0.5;
+    float halfZ = sizeZ * 0.5;
+    float insideX = 1.0 - smoothstep(halfX, halfX + FloorFeatherMMD, abs(localX));
+    float insideZ = 1.0 - smoothstep(halfZ, halfZ + FloorFeatherMMD, abs(localZ));
+    float sizeEnabled = step(0.0001, min(sizeX, sizeZ));
+
+    float sceneZ = NormalDepth[pix].w;
+    // HOW: 床より手前に物体がある画素を除外し、人物の上へ反射を重ねない。
+    // WHY NOT: 固定の許容差だけでは、遠景ほど深度誤差の影響が大きくなる。
+    float depthTolerance = max(FloorDepthToleranceMin, abs(floorViewZ) * FloorDepthToleranceScale);
+    float notOccluded = (sceneZ == 0.0 || sceneZ >= floorViewZ - depthTolerance) ? 1.0 : 0.0;
+    float floorMask = (floorHit ? 1.0 : 0.0) * insideX * insideZ * notOccluded * sizeEnabled;
+
+    float ssrMask;
+    // HOW: 精度の高い順に使えるよう、まず各方式の色と信頼度を個別に得る。
+    float4 ssrReflected = SamplePlanarSSRReflection(floorPos, cameraRay, texelSize, ssrMask);
+    float roomMask;
+    float4 roomReflected = SampleProjectedRoomReflection(floorPos, cameraRay, texelSize, roomMask);
+
+    // HOW: 床の移動後中心を投影し、画面折り返し反射の基準線を更新する。
+    // WHY NOT: 原点を固定すると、X/Z移動時だけ補助反射の位置がずれる。
+    float2 originUV = Project(float3(GetReflectionFloorX(), GetReflectionFloorY(), GetReflectionFloorZ()), ViewProjectionMatrix);
+    float mirrorAxisY = clamp(originUV.y, 0.0, 1.0);
+    float foldedMask;
+    float4 foldedReflected = SampleFoldedScreenReflection(uv, mirrorAxisY, texelSize, foldedMask);
+
+    float roomBlend = saturate(roomMask * (1.0 - ssrMask));
+    // HOW: SSR を最優先し、取れない場所を部屋投影と折り返し画像で補う。
+    // WHY NOT: 単純平均では、正確な SSR が代替画像に薄められて二重像になる。
+    float3 roomOrFolded = lerp(lerp(ScreenTexture.SampleLevel(samp, uv, 0).rgb, foldedReflected.rgb, FoldedReflectionWeight), roomReflected.rgb, roomBlend);
+    float ssrBlend = saturate(ssrMask);
+    float reflectionConfidence = saturate(max(ssrMask, max(roomMask, foldedMask * FoldedReflectionWeight * (1.0 - roomBlend))));
+    float sampleAvailable = saturate(reflectionConfidence * ReflectionAvailabilityGain);
+    float3 reflectedColor = saturate(lerp(roomOrFolded, ssrReflected.rgb, ssrBlend) * ReflectionGain);
+    reflectedColor = lerp(sceneColor.rgb, reflectedColor, sampleAvailable);
+
+    // HOW: 専用パスで描いた鏡像は暗い物体でも有効なので、最も確かな結果として扱う。
+    // WHY NOT: 明るさだけで有無を判定すると、黒い服や暗い部屋の反射が消える。
+    float4 mirrorScene = SampleMirrorSceneSoft(uv, texelSize);
+    float mirrorAvailable = saturate(mirrorScene.a * MirrorSceneAlphaGain);
+    float mirrorDominance = smoothstep(0.04, 0.22, mirrorAvailable);
+
+    float3 floorPreserve = saturate(sceneColor.rgb * ReflectionFloorBrightness + ReflectionFloorLift);
+    reflectedColor = lerp(floorPreserve, reflectedColor, sampleAvailable);
+    reflectedColor = saturate((reflectedColor - 0.5) * ReflectionContrast + 0.5);
+    reflectedColor = saturate(reflectedColor * ReflectionColorBalance);
+
+    // HOW: 白く無彩色に近い代替反射だけを弱め、白飛びした床を防ぐ。
+    // WHY NOT: 鏡像専用テクスチャにも同じ判定を適用すると、本当に白い衣装や
+    // 小物まで消える。代わりに不透明な床色を置くと自然な透過合成も失われる。
+    float fallbackLum = dot(reflectedColor, float3(0.2126, 0.7152, 0.0722));
+    float fallbackMax = max(reflectedColor.r, max(reflectedColor.g, reflectedColor.b));
+    float fallbackMin = min(reflectedColor.r, min(reflectedColor.g, reflectedColor.b));
+    float fallbackChroma = fallbackMax - fallbackMin;
+    float whiteFallback = smoothstep(WhiteFallbackLumaStart, WhiteFallbackLumaEnd, fallbackLum)
+        * (1.0 - smoothstep(WhiteFallbackChromaStart, WhiteFallbackChromaEnd, fallbackChroma));
+
+    float3 mirrorColor = saturate(mirrorScene.rgb * MirrorSceneColorScale);
+    reflectedColor = lerp(reflectedColor, mirrorColor, mirrorDominance);
+
+    float fallbackAlpha = sampleAvailable * ReflectionAlphaSampleScale
+        * (1.0 - mirrorDominance) * (1.0 - whiteFallback);
+    // HOW: 床範囲、off モーフ、反射内容の有無をアルファへまとめる。
+    // RGB は反射色、A は最終合成で使う反射の有効度。
+    float contentAlpha = max(mirrorDominance, fallbackAlpha);
+    float reflectAlpha = floorMask * (1.0 - off) * saturate(contentAlpha);
+    return float4(reflectedColor, reflectAlpha);
+}
+
+#endif
+
+// ============================================================
+// 最終合成パス
+// ============================================================
+// HOW: 元の画面と ReflectBuf を Reflectivity モーフに従って混ぜる。
+// [変更不可] YRZ_PASS_Composite と PS の入出力。
+#ifdef YRZ_PASS_Composite
+
+float4 PS(VSO input) : SV_TARGET
+{
+    uint2 pix = uint2(input.position.xy);
+    float4 sceneColor = ScreenTexture[pix];
+    float4 reflected = ReflectBuf[pix];
+
+    float reflectivity = saturate(C_Reflectivity);
+    float blend = saturate(reflectivity * reflected.a);
+    // HOW: モーフ 0.5 を反射率 50% として、直線的に対応させる。
+    // WHY NOT: 二乗などの補正を加えると、PMX 側で指定した割合と見た目が一致しない。
+    float3 finalColor = lerp(sceneColor.rgb, reflected.rgb, blend);
+
+    // HOW: 元画面の近傍との差から細部だけを取り出し、反射面へ少量戻す。
+    // WHY NOT: 反射色だけで全面を置き換えると、床本来の細かな陰影が消える。
+    float2 texelSize = 1.0 / max(float2((float)Resolution.x, (float)Resolution.y), float2(1.0, 1.0));
+    float3 sceneBlur = ScreenTexture.SampleLevel(samp, input.uv + float2(texelSize.x, 0.0), 0).rgb * 0.25;
+    sceneBlur += ScreenTexture.SampleLevel(samp, input.uv - float2(texelSize.x, 0.0), 0).rgb * 0.25;
+    sceneBlur += ScreenTexture.SampleLevel(samp, input.uv + float2(0.0, texelSize.y), 0).rgb * 0.25;
+    sceneBlur += ScreenTexture.SampleLevel(samp, input.uv - float2(0.0, texelSize.y), 0).rgb * 0.25;
+    float3 sceneDetail = clamp(sceneColor.rgb - sceneBlur, -CompositeFloorDetailClamp, CompositeFloorDetailClamp);
+    float detailGate = blend * smoothstep(0.12, 0.55, reflected.a);
+    finalColor = saturate(finalColor + sceneDetail * (CompositeFloorDetailStrength * detailGate));
+
+    return float4(finalColor, sceneColor.a);
+}
+
+#endif
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
