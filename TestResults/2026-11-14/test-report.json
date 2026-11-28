@@ -1,0 +1,84 @@
+{
+  "date_jst": "2026-11-14",
+  "commit": "4ed67df",
+  "application": "MikuMikuDayo 1.30",
+  "renderer": "Subayai",
+  "gpu": "NVIDIA GeForce RTX 5060 Ti, 16050 MB VRAM",
+  "app_path": "C:\\Program Files (x86)\\MikuMikuDayo130\\MikuMikuDayo\\MikuMikuDayo.exe",
+  "frames": {
+    "start": 0,
+    "end": 60,
+    "count_per_scenario": 61
+  },
+  "resolution": [
+    640,
+    360
+  ],
+  "samples_per_frame": 1,
+  "rendered_scenarios": [
+    "baseline",
+    "all-effects",
+    "all-hidden",
+    "CostumeEmbroidery"
+  ],
+  "total_png_frames": 244,
+  "hidden_matches_baseline_all_frames": true,
+  "comparisons": {
+    "all-effects": {
+      "changed_rgb_pixels_53f": 116159,
+      "bounds_53f": [
+        0,
+        23,
+        640,
+        360
+      ]
+    },
+    "CostumeEmbroidery": {
+      "changed_rgb_pixels_53f": 483,
+      "bounds_53f": [
+        409,
+        89,
+        472,
+        149
+      ]
+    }
+  },
+  "gui_playback": "Pキーで開始。30Fの再生画面、終了後53Fへの復帰を確認。再生中のUIは60.0fpsを表示。",
+  "visual_observations": {
+    "WristRibbon": "両手の水色と金の光跡を同時ON画面で確認",
+    "LowStageFog": "床付近の白い霧を同時ON画面で確認",
+    "KiraParticles": "舞台内の星形光粒子を同時ON画面で確認",
+    "GoboLight": "床の窓枠状の投影を同時ON画面で確認",
+    "StepRipple": "53Fの足元の輪と30F再生中の二重輪を確認",
+    "CostumeEmbroidery": "単独ONで袖上の水色模様を確認。53Fは483画素のみ変化",
+    "PoseEcho": "以前の位置に残る複数の青いポーズを確認"
+  },
+  "limits": [
+    "v1.40では未検証",
+    "6作品の単独ONシーンは生成のみ。単独出力は刺繍のみ実施",
+    "同梱シーンと既定値での確認。別モデル・全モーフ・長時間再生は対象外",
+    "アプリからの出力はPNG連番。MP4への符号化は未実施"
+  ],
+  "evidence": [
+    "comparison-53F.png",
+    "all-effects-preview.gif",
+    "MikuMikuDayo-1.30.log"
+  ],
+  "scene_sha256": {
+    "baseline": "57fe9d4fd77f80cb85dc85586aa79fc214adf162c233fd22e98fdf29c1846680",
+    "all-effects": "8b7c7dd26da42ccd78eaf4f57a4d8d648c780f65b0b7bc2f730b811500b32fe8",
+    "all-hidden": "0f3c71a6e94cea366dc6c2b277ce5da8882985da3d038923558b9c15d32b06c3",
+    "CostumeEmbroidery": "0d3837f957536ac2b63bd77cff5a729fbaae03ea00d9de45936a548afa2368fe"
+  },
+  "current_scene_sha256": {
+    "baseline": "cb7b95958b6ab6d5e51a41f0ff7604b9e1a0c7d34f7639e8bd8a98300dc3a37c",
+    "all-effects": "da400e9beb7e7676d0adda294eaf222c9e49b0ff05e5b8f3872ffbdaeeba3774",
+    "all-hidden": "c733d315dce353d5be77a816991f1d5232a749f131f97a6d5f362fd48147b8de",
+    "CostumeEmbroidery": "ab074744ee6253341bb3949fd39c02782c54c10646c1d85044ed1b8a572027b7"
+  },
+  "scene_path_update": {
+    "date_jst": "2026-11-24",
+    "manifest": "scene-path-update.json",
+    "note": "資産参照と出力先だけを更新。全10シーンのバイナリーのキーフレームは変更なし。"
+  }
+}

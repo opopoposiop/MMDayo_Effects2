@@ -1,0 +1,233 @@
+MikuMikuDayo 1.30
+BasePath : C:\Program Files (x86)\MikuMikuDayo130\MikuMikuDayo
+★★★ Welcome to Yorozu DXR! ★★★
+NVIDIA GeForce RTX 5060 Ti : VRAM 16050MB, SysRAM 0MB, Shared 104326MB
+it's good, device created
+LoadShader SHComboX@hlsl\system\skyboxSH.hlsl
+LoadShader SHComboY@hlsl\system\skyboxSH.hlsl
+LoadShader VS@hlsl/system/clearscreen.hlsl
+LoadShader PS@hlsl/system/clearscreen.hlsl
+LoadShader VS@hlsl\system\oidn.hlsl
+LoadShader PS@hlsl\system\oidn.hlsl
+LoadShader VS@hlsl\system\Screen.hlsl
+LoadShader PS@hlsl\system\Screen.hlsl
+LoadShader VS@hlsl\system\background.hlsl
+LoadShader PS@hlsl\system\background.hlsl
+LoadShader CS@hlsl\system\DefaultSkinning.hlsl
+Load FX : Preview.fxdayo
+Load FX : colorbar.fxdayo
+Load FX : Preview.fxdayo
+Load FX : colorbar.fxdayo
+LoadShader VS@hlsl\system\background.hlsl
+LoadShader PS@hlsl\system\background.hlsl
+LoadShader CS@hlsl\system\DefaultSkinning.hlsl
+Load FX : Subayai.fxdayo
+Load FX : colorbar.fxdayo
+Load FX : Subayai.fxdayo
+LoadShader SHComboX@hlsl\system\skyboxSH.hlsl
+LoadShader SHComboY@hlsl\system\skyboxSH.hlsl
+LoadShader VS@hlsl\system\background.hlsl
+LoadShader PS@hlsl\system\background.hlsl
+LoadShader CS@hlsl\system\DefaultSkinning.hlsl
+Load FX : Subayai.fxdayo
+Load FX : colorbar.fxdayo
+Load FX : Subayai.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+LoadShader VS@hlsl\system\background.hlsl
+LoadShader PS@hlsl\system\background.hlsl
+LoadShader CS@hlsl\system\DefaultSkinning.hlsl
+Load FX : colorbar.fxdayo
+Load FX : Subayai.fxdayo
+Load FX : colorbar.fxdayo
+Load FX : Subayai.fxdayo
+LoadShader SHComboX@hlsl\system\skyboxSH.hlsl
+LoadShader SHComboY@hlsl\system\skyboxSH.hlsl
+LoadShader VS@hlsl\system\background.hlsl
+LoadShader PS@hlsl\system\background.hlsl
+LoadShader CS@hlsl\system\DefaultSkinning.hlsl
+Load FX : Subayai.fxdayo
+Load FX : colorbar.fxdayo
+Load FX : Subayai.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : WristRibbon.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : LowStageFog.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : KiraParticles.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : GoboLight.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : StepRipple.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : CostumeEmbroidery.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : PoseEcho.fxdayo
+LoadShader VS@hlsl\system\background.hlsl
+LoadShader PS@hlsl\system\background.hlsl
+LoadShader CS@hlsl\system\DefaultSkinning.hlsl
+Load FX : colorbar.fxdayo
+Load FX : Subayai.fxdayo
+Load FX : WristRibbon.fxdayo
+Load FX : LowStageFog.fxdayo
+Load FX : KiraParticles.fxdayo
+Load FX : GoboLight.fxdayo
+Load FX : StepRipple.fxdayo
+Load FX : CostumeEmbroidery.fxdayo
+Load FX : PoseEcho.fxdayo
+Load FX : colorbar.fxdayo
+Load FX : Subayai.fxdayo
+Load FX : WristRibbon.fxdayo
+Load FX : LowStageFog.fxdayo
+Load FX : KiraParticles.fxdayo
+Load FX : GoboLight.fxdayo
+Load FX : StepRipple.fxdayo
+Load FX : CostumeEmbroidery.fxdayo
+Load FX : PoseEcho.fxdayo
+LoadShader SHComboX@hlsl\system\skyboxSH.hlsl
+LoadShader SHComboY@hlsl\system\skyboxSH.hlsl
+LoadShader VS@hlsl\system\background.hlsl
+LoadShader PS@hlsl\system\background.hlsl
+LoadShader CS@hlsl\system\DefaultSkinning.hlsl
+Load FX : Subayai.fxdayo
+Load FX : colorbar.fxdayo
+Load FX : Subayai.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : WristRibbon.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : LowStageFog.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : KiraParticles.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : GoboLight.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : StepRipple.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : CostumeEmbroidery.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : PoseEcho.fxdayo
+LoadShader VS@hlsl\system\background.hlsl
+LoadShader PS@hlsl\system\background.hlsl
+LoadShader CS@hlsl\system\DefaultSkinning.hlsl
+Load FX : colorbar.fxdayo
+Load FX : Subayai.fxdayo
+Load FX : WristRibbon.fxdayo
+Load FX : LowStageFog.fxdayo
+Load FX : KiraParticles.fxdayo
+Load FX : GoboLight.fxdayo
+Load FX : StepRipple.fxdayo
+Load FX : CostumeEmbroidery.fxdayo
+Load FX : PoseEcho.fxdayo
+Load FX : colorbar.fxdayo
+Load FX : Subayai.fxdayo
+Load FX : WristRibbon.fxdayo
+Load FX : LowStageFog.fxdayo
+Load FX : KiraParticles.fxdayo
+Load FX : GoboLight.fxdayo
+Load FX : StepRipple.fxdayo
+Load FX : CostumeEmbroidery.fxdayo
+Load FX : PoseEcho.fxdayo
+LoadShader SHComboX@hlsl\system\skyboxSH.hlsl
+LoadShader SHComboY@hlsl\system\skyboxSH.hlsl
+LoadShader VS@hlsl\system\background.hlsl
+LoadShader PS@hlsl\system\background.hlsl
+LoadShader CS@hlsl\system\DefaultSkinning.hlsl
+Load FX : Subayai.fxdayo
+Load FX : colorbar.fxdayo
+Load FX : Subayai.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : CostumeEmbroidery.fxdayo
+LoadShader VS@hlsl\system\background.hlsl
+LoadShader PS@hlsl\system\background.hlsl
+LoadShader CS@hlsl\system\DefaultSkinning.hlsl
+Load FX : colorbar.fxdayo
+Load FX : Subayai.fxdayo
+Load FX : CostumeEmbroidery.fxdayo
+Load FX : colorbar.fxdayo
+Load FX : Subayai.fxdayo
+Load FX : CostumeEmbroidery.fxdayo
+LoadShader SHComboX@hlsl\system\skyboxSH.hlsl
+LoadShader SHComboY@hlsl\system\skyboxSH.hlsl
+LoadShader VS@hlsl\system\background.hlsl
+LoadShader PS@hlsl\system\background.hlsl
+LoadShader CS@hlsl\system\DefaultSkinning.hlsl
+Load FX : Subayai.fxdayo
+Load FX : colorbar.fxdayo
+Load FX : Subayai.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : WristRibbon.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : LowStageFog.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : KiraParticles.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : GoboLight.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : StepRipple.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : CostumeEmbroidery.fxdayo
+LoadShader ModelAreaCS@hlsl\system\modelLight.hlsl
+LoadShader ModelLittleBigCS@hlsl\system\modelLight.hlsl
+Load FX : PoseEcho.fxdayo
+LoadShader VS@hlsl\system\background.hlsl
+LoadShader PS@hlsl\system\background.hlsl
+LoadShader CS@hlsl\system\DefaultSkinning.hlsl
+Load FX : colorbar.fxdayo
+Load FX : Subayai.fxdayo
+Load FX : WristRibbon.fxdayo
+Load FX : LowStageFog.fxdayo
+Load FX : KiraParticles.fxdayo
+Load FX : GoboLight.fxdayo
+Load FX : StepRipple.fxdayo
+Load FX : CostumeEmbroidery.fxdayo
+Load FX : PoseEcho.fxdayo
+Load FX : colorbar.fxdayo
+Load FX : Subayai.fxdayo
+Load FX : WristRibbon.fxdayo
+Load FX : LowStageFog.fxdayo
+Load FX : KiraParticles.fxdayo
+Load FX : GoboLight.fxdayo
+Load FX : StepRipple.fxdayo
+Load FX : CostumeEmbroidery.fxdayo
+Load FX : PoseEcho.fxdayo
+LoadShader SHComboX@hlsl\system\skyboxSH.hlsl
+LoadShader SHComboY@hlsl\system\skyboxSH.hlsl

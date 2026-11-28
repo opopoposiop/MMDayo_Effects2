@@ -1,0 +1,157 @@
+#include <resources_pp.hlsli>
+using namespace Dayo;
+
+[YRZFX]
+{
+  "fx": {
+    "cereal_class_version": 0,
+    "category": "postprocess",
+    "stage": "scene",
+    "controllers": [
+      {
+        "name": "Off",
+        "controllerName": "(self)",
+        "item": "消去",
+        "type": "float"
+      },
+      {
+        "name": "Density",
+        "controllerName": "(self)",
+        "item": "濃度",
+        "type": "float"
+      },
+      {
+        "name": "Height",
+        "controllerName": "(self)",
+        "item": "高さ",
+        "type": "float"
+      },
+      {
+        "name": "Spread",
+        "controllerName": "(self)",
+        "item": "広がり",
+        "type": "float"
+      },
+      {
+        "name": "Wind",
+        "controllerName": "(self)",
+        "item": "風速",
+        "type": "float"
+      },
+      {
+        "name": "Warm",
+        "controllerName": "(self)",
+        "item": "暖色",
+        "type": "float"
+      },
+      {
+        "name": "B1",
+        "controllerName": "(self)",
+        "item": "霧の中心",
+        "type": "float3"
+      },
+      {
+        "name": "B2",
+        "controllerName": "(self)",
+        "item": "風向",
+        "type": "float3"
+      }
+    ],
+    "passes": [
+      {
+        "name": "Scene",
+        "type": "postprocess",
+        "vertexShader": "ScreenVS",
+        "pixelShader": "ScenePS",
+        "rasterizerDesc": {
+          "cullMode": "none"
+        }
+      }
+    ]
+  }
+}
+[HLSL]
+struct ScreenVertex {
+    float4 position : SV_POSITION;
+    float2 uv : TEXCOORD0;
+};
+
+ScreenVertex ScreenVS(float4 position : POSITION, float2 uv : TEXCOORD0)
+{
+    ScreenVertex result;
+    result.position = position;
+    result.uv = uv;
+    return result;
+}
+
+// Parameter z is forward view depth, the same unit as NormalDepth.w.
+void WorldRay(float2 uv, out float3 origin, out float3 stepPerDepth)
+{
+    float2 ndc = uv * float2(2, -2) + float2(-1, 1);
+    float2 scale = float2(ProjectionMatrix._11, ProjectionMatrix._22);
+    origin = CameraPosition;
+    stepPerDepth = CameraForward;
+    if (Perspective != 0) {
+        float2 slope = (ndc - float2(ProjectionMatrix._31, ProjectionMatrix._32)) / scale;
+        stepPerDepth += CameraRight * slope.x + CameraUp * slope.y;
+    } else {
+        float2 offset = (ndc - float2(ProjectionMatrix._41, ProjectionMatrix._42)) / scale;
+        origin += CameraRight * offset.x + CameraUp * offset.y;
+    }
+}
+
+float Hash(float2 cell)
+{
+    float3 q = frac(cell.xyx * float3(.1031,.1030,.0973));
+    q += dot(q, q.yzx + 33.33);
+    return frac((q.x + q.y) * q.z);
+}
+
+float Noise(float2 p)
+{
+    float2 cell = floor(p), f = frac(p);
+    f = f*f*(3-2*f);
+    return lerp(lerp(Hash(cell), Hash(cell+float2(1,0)), f.x),
+                lerp(Hash(cell+float2(0,1)), Hash(cell+1), f.x), f.y);
+}
+
+bool Slab(float o, float d, float lo, float hi, inout float start, inout float end)
+{
+    if (abs(d) < .00001) return o >= lo && o <= hi;
+    float a = (lo-o)/d, b = (hi-o)/d;
+    start = max(start, min(a,b));
+    end = min(end, max(a,b));
+    return end > start;
+}
+
+float4 ScenePS(ScreenVertex v) : SV_TARGET
+{
+    uint2 pixel = uint2(v.position.xy);
+    float4 scene = ScreenTexture.Load(int3(pixel,0));
+    if (Off >= 1) return scene;
+    float3 eye, ray;
+    WorldRay(v.uv, eye, ray);
+    float depth = NormalDepth[pixel].w;
+    float start = 0, end = depth > 0 ? depth : 100000;
+    float h = 1.8 + 4*saturate(Height);
+    float r = 20 + 36*saturate(Spread);
+    float3 o = eye - B1;
+    if (!Slab(o.x,ray.x,-r,r,start,end)) return scene;
+    if (!Slab(o.z,ray.z,-r,r,start,end)) return scene;
+    if (!Slab(o.y,ray.y,0,h,start,end)) return scene;
+    float2 flow = B2.xz-B1.xz;
+    flow /= max(length(flow), .001);
+    flow *= FrameTime * (0.55+2*saturate(Wind));
+    float ds = (end-start)/8;
+    float tau = 0;
+    [unroll] for (int i=0; i<8; ++i) {
+        float3 p = o + ray * (start+(i+.5)*ds);
+        float2 q = (p.xz-flow)*.24;
+        float noise = .67*Noise(q)+.33*Noise(q*2.1+7);
+        float edge = saturate((r-max(abs(p.x),abs(p.z)))/3);
+        tau += (1-smoothstep(0,h,p.y))*edge*(.12+.88*noise*noise);
+    }
+    float opacity = 1-exp(-tau*ds*length(ray)*(.081+.22*saturate(Density))*(1-saturate(Off)));
+    float3 mist = lerp(float3(.53,.68,.84),float3(.92,.71,.55),saturate(Warm));
+    return float4(lerp(scene.rgb,mist,opacity),scene.a);
+}

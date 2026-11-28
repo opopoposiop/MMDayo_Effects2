@@ -1,0 +1,209 @@
+#include <resources_pp.hlsli>
+using namespace Dayo;
+
+[YRZFX]
+{
+  "fx": {
+    "cereal_class_version": 0,
+    "category": "postprocess",
+    "controllers": [
+      {
+        "name": "Off",
+        "controllerName": "(self)",
+        "item": "消去",
+        "type": "float"
+      },
+      {
+        "name": "Width",
+        "controllerName": "(self)",
+        "item": "帯幅",
+        "type": "float"
+      },
+      {
+        "name": "Life",
+        "controllerName": "(self)",
+        "item": "寿命",
+        "type": "float"
+      },
+      {
+        "name": "Swap",
+        "controllerName": "(self)",
+        "item": "配色",
+        "type": "float"
+      },
+      {
+        "name": "Light",
+        "controllerName": "(self)",
+        "item": "光量",
+        "type": "float"
+      },
+      {
+        "name": "MoveX",
+        "item": "移動X",
+        "type": "float",
+        "controllerName": "(self)"
+      },
+      {
+        "name": "MoveY",
+        "item": "移動Y",
+        "type": "float",
+        "controllerName": "(self)"
+      },
+      {
+        "name": "MoveZ",
+        "item": "移動Z",
+        "type": "float",
+        "controllerName": "(self)"
+      }
+    ],
+    "passes": [
+      {
+        "name": "Scene",
+        "type": "postprocess",
+        "vertexShader": "ScreenVS",
+        "pixelShader": "ScenePS",
+        "rasterizerDesc": {
+          "cullMode": "none"
+        }
+      },
+      {
+        "name": "Indices",
+        "type": "compute",
+        "computeShader": "IndicesCS",
+        "outputSize": {
+          "absolute": true,
+          "dimension": 1,
+          "width": 288
+        },
+        "numthreads": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "UAV": [
+          {
+            "name": "DrawIndices"
+          }
+        ]
+      },
+      {
+        "name": "Geometry",
+        "type": "rasterizer",
+        "vertexShader": "GeometryVS",
+        "pixelShader": "GeometryPS",
+        "rasterModelTarget": "buffer",
+        "rasterIB": "DrawIndices",
+        "rasterizerDesc": {
+          "cullMode": "none"
+        },
+        "blendDesc": {
+          "renderTarget0": {
+            "blendEnable": true,
+            "srcBlend": "one",
+            "destBlend": "one",
+            "blendOp": "add",
+            "srcBlendAlpha": "zero",
+            "destBlendAlpha": "one",
+            "blendOpAlpha": "add"
+          }
+        }
+      }
+    ],
+    "buffers": [
+      {
+        "name": "DrawIndices",
+        "type": "uint",
+        "view": "UAV",
+        "size": {
+          "absolute": true,
+          "dimension": 1,
+          "width": 288
+        }
+      }
+    ]
+  }
+}
+[HLSL]
+struct ScreenVertex {
+    float4 position : SV_POSITION;
+    float2 uv : TEXCOORD0;
+};
+
+ScreenVertex ScreenVS(float4 position : POSITION, float2 uv : TEXCOORD0)
+{
+    ScreenVertex result;
+    result.position = position;
+    result.uv = uv;
+    return result;
+}
+
+#ifdef YRZ_PASS_Scene
+float4 ScenePS(ScreenVertex v) : SV_TARGET
+{
+    return ScreenTexture.Load(int3(v.position.xy, 0));
+}
+#endif
+
+#ifdef YRZ_PASS_Indices
+YRZ_NUMTHREADS
+void IndicesCS(uint3 id : SV_DispatchThreadID)
+{
+    DrawIndices[id.x] = id.x;
+}
+#endif
+
+#ifdef YRZ_PASS_Geometry
+#include "WristTrack.hlsli"
+
+float3 HandAt(float f, bool right)
+{
+    int a = clamp((int)floor(f),0,TrackFrames-1);
+    int b = min(a+1,TrackFrames-1);
+    return (float3(0,0,0)+float3(MoveX,MoveY,MoveZ)*10) + (right ? lerp(RightHand[a],RightHand[b],frac(f)) : lerp(LeftHand[a],LeftHand[b],frac(f)));
+}
+
+struct Strip {
+    float4 position : SV_POSITION;
+    float4 shade : TEXCOORD0; // transverse position, intensity, side, eye depth
+};
+
+Strip GeometryVS(uint index : SV_VertexID)
+{
+    const uint segments = 24;
+    uint quad = index/6, c = index%6;
+    bool right = quad>=segments;
+    float frame = FrameTime*30;
+    float life = 8+16*saturate(Life);
+    float a = min(frame,(float)(TrackFrames-1)) - (quad%segments);
+    float b = max(max(frame-life,0),a-1);
+    Strip o = (Strip)0;
+    o.position = float4(2,2,1,1);
+    if (a<=b || frame<0 || Off>=1) return o;
+    float3 pa=HandAt(a,right), pb=HandAt(b,right);
+    if (distance(pa,pb)<.00001) return o;
+    float edge=(c==0 || c==1 || c==4) ? -1 : 1;
+    bool newer=c==0 || c==2 || c==3;
+    float3 p=newer ? pa : pb;
+    float remain=saturate(1-(frame-(newer?a:b))/life);
+    // Shared sample tangents keep successive quads joined when the wrist turns.
+    float f=newer?a:b;
+    float3 tangent=HandAt(min(f+.35,TrackFrames-1),right)-HandAt(max(f-.35,0),right);
+    float3 widthDir=cross(tangent,CameraPosition-p);
+    if (dot(widthDir,widthDir)<.000001) widthDir=CameraRight;
+    p += normalize(widthDir)*edge*(.11+.34*saturate(Width))*(.18+.82*remain);
+    float4 view=mul(float4(p,1),ViewMatrix);
+    o.position=mul(view,ProjectionMatrix);
+    o.shade=float4(edge,remain,right?1:0,view.z);
+    return o;
+}
+
+float4 GeometryPS(Strip v) : SV_TARGET
+{
+    float z=NormalDepth[uint2(v.position.xy)].w;
+    if (z>0 && v.shade.w>=z) discard;
+    float3 ice=float3(.11,.75,1.5), gold=float3(1.45,.65,.13);
+    float3 tint=lerp(ice,gold,lerp(v.shade.z,1-v.shade.z,saturate(Swap)));
+    float core=pow(saturate(1-abs(v.shade.x)),.55);
+    return float4(tint*core*v.shade.y*(1.3+2*saturate(Light))*(1-saturate(Off)),0);
+}
+#endif

@@ -1,0 +1,8 @@
+Extensions: writing cache failed ([Errno 13] Permission denied: '<USER_PROFILE>\\AppData\\Roaming\\Blender Foundation\\Blender\\4.5\\extensions\\.cache\\compat.dat').
+Info: Imported MMD model from "<REPOSITORY>\Example\DemoDancer.pmx"
+Extensions: writing cache failed ([Errno 13] Permission denied: '<USER_PROFILE>\\AppData\\Roaming\\Blender Foundation\\Blender\\4.5\\extensions\\.cache\\compat.dat').
+Info: Imported MMD model from "<REPOSITORY>\Example\DemoDancer.pmx"
+BAKER_PROBE {"blender": "4.5.3 LTS", "mmd_tools": "4.5.0", "index_count": 8136, "contacts": "static const int ContactCount = 0;\nstatic const float4 Contacts[1] = {\n    float4(0, 0, 0, 0)\n};\n", "fps": 30, "current_frame": 60, "animation": [{"object": "DemoDancer", "action": null, "slot": null}, {"object": "DemoDancer_arm", "action": null, "slot": null}, {"object": "DemoDancer_mesh", "action": null, "slot": null}], "control": {"index_count": 8136, "contacts": "static const int ContactCount = 2;\nstatic const float4 Contacts[2] = {\n    float4(23, 0.64999998, -0.55000001, -1), float4(50, 3.3499999, 0.55000001, 1)\n};\n", "armature_action": "DemoDance_bone"}}
+Blender 4.5.3 LTS (hash 67807e1800cc built 2025-09-09 01:33:33)
+
+Blender quit

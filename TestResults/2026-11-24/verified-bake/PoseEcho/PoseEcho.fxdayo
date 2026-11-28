@@ -1,0 +1,188 @@
+#include <resources_pp.hlsli>
+using namespace Dayo;
+
+[YRZFX]
+{
+  "fx": {
+    "cereal_class_version": 0,
+    "category": "postprocess",
+    "controllers": [
+      {
+        "name": "Off",
+        "controllerName": "(self)",
+        "item": "消去",
+        "type": "float"
+      },
+      {
+        "name": "Life",
+        "controllerName": "(self)",
+        "item": "寿命",
+        "type": "float"
+      },
+      {
+        "name": "Tone",
+        "controllerName": "(self)",
+        "item": "暖色",
+        "type": "float"
+      },
+      {
+        "name": "Glow",
+        "controllerName": "(self)",
+        "item": "濃さ",
+        "type": "float"
+      },
+      {
+        "name": "Reduce",
+        "controllerName": "(self)",
+        "item": "２コマ",
+        "type": "float"
+      },
+      {
+        "name": "MoveX",
+        "item": "移動X",
+        "type": "float",
+        "controllerName": "(self)"
+      },
+      {
+        "name": "MoveY",
+        "item": "移動Y",
+        "type": "float",
+        "controllerName": "(self)"
+      },
+      {
+        "name": "MoveZ",
+        "item": "移動Z",
+        "type": "float",
+        "controllerName": "(self)"
+      }
+    ],
+    "passes": [
+      {
+        "name": "Scene",
+        "type": "postprocess",
+        "vertexShader": "ScreenVS",
+        "pixelShader": "ScenePS",
+        "rasterizerDesc": {
+          "cullMode": "none"
+        }
+      },
+      {
+        "name": "Indices",
+        "type": "compute",
+        "computeShader": "IndicesCS",
+        "outputSize": {
+          "absolute": true,
+          "dimension": 1,
+          "width": 8136
+        },
+        "numthreads": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "UAV": [
+          {
+            "name": "DrawIndices"
+          }
+        ]
+      },
+      {
+        "name": "Geometry",
+        "type": "rasterizer",
+        "vertexShader": "GeometryVS",
+        "pixelShader": "GeometryPS",
+        "rasterModelTarget": "buffer",
+        "rasterIB": "DrawIndices",
+        "rasterizerDesc": {
+          "cullMode": "none"
+        },
+        "blendDesc": {
+          "renderTarget0": {
+            "blendEnable": true,
+            "srcBlend": "one",
+            "destBlend": "inv_src_alpha",
+            "blendOp": "add",
+            "srcBlendAlpha": "zero",
+            "destBlendAlpha": "one",
+            "blendOpAlpha": "add"
+          }
+        }
+      }
+    ],
+    "buffers": [
+      {
+        "name": "DrawIndices",
+        "type": "uint",
+        "view": "UAV",
+        "size": {
+          "absolute": true,
+          "dimension": 1,
+          "width": 8136
+        }
+      }
+    ]
+  }
+}
+[HLSL]
+struct ScreenVertex {
+    float4 position : SV_POSITION;
+    float2 uv : TEXCOORD0;
+};
+
+ScreenVertex ScreenVS(float4 position : POSITION, float2 uv : TEXCOORD0)
+{
+    ScreenVertex result;
+    result.position = position;
+    result.uv = uv;
+    return result;
+}
+
+#ifdef YRZ_PASS_Scene
+float4 ScenePS(ScreenVertex v) : SV_TARGET
+{
+    return ScreenTexture.Load(int3(v.position.xy, 0));
+}
+#endif
+
+#ifdef YRZ_PASS_Indices
+YRZ_NUMTHREADS
+void IndicesCS(uint3 id : SV_DispatchThreadID)
+{
+    DrawIndices[id.x] = id.x;
+}
+#endif
+
+#ifdef YRZ_PASS_Geometry
+#include "EchoMeshes.hlsli"
+struct Ghost {
+    float4 position : SV_POSITION;
+    float2 depthFade : TEXCOORD0;
+};
+
+Ghost GeometryVS(uint index : SV_VertexID)
+{
+    uint pose=(index/3)/PoseFaceCount, face=(index/3)%PoseFaceCount;
+    float frame=30*FrameTime;
+    float age=(frame-EchoFrames[pose])/(32+28*saturate(Life));
+    Ghost o=(Ghost)0;
+    o.position=float4(2,2,1,1);
+    if (age<=0 || age>=1 || Off>=1 || (Reduce>.5 && pose==0)) return o;
+    uint3 tri=EchoFaces[face];
+    uint corner=index%3;
+    uint vi=corner==0 ? tri.x : (corner==1 ? tri.y : tri.z);
+    float3 p=(float3(0,0,0)+float3(MoveX,MoveY,MoveZ)*10)+EchoVertices[pose*PoseVertices+vi];
+    float4 view=mul(float4(p,1),ViewMatrix);
+    o.position=mul(view,ProjectionMatrix);
+    o.depthFade=float2(view.z,1-age);
+    return o;
+}
+
+float4 GeometryPS(Ghost v) : SV_TARGET
+{
+    float z=NormalDepth[uint2(v.position.xy)].w;
+    if (z>0 && v.depthFade.x>=z-.015) discard;
+    float alpha=(.20+.48*saturate(Glow))*v.depthFade.y*(1-saturate(Off));
+    float3 tint=lerp(float3(.20,.54,.96),float3(1,.42,.18),saturate(Tone));
+    return float4(tint*alpha,alpha);
+}
+#endif

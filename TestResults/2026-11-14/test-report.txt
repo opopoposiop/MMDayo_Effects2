@@ -1,0 +1,29 @@
+MikuMikuDayo 実アプリ検証 2026-11-14 (JST)
+
+環境: Windows / MikuMikuDayo 1.30 / Subayai / NVIDIA GeForce RTX 5060 Ti
+対象: リポジトリ 4ed67df の同梱モデル・振り付け・既定エフェクト
+方法: 同梱PMX/VMDから作った.dayoをGUIで開き、通常のOutputボタンからPNG連番を出力。
+      エフェクト本体・PMX・VMDは変更していません。
+
+確認結果:
+- 7種類のエフェクトを読み込み、53Fの実画面で各効果を確認。
+- 基準、7種類ON、全消去、刺繍単独の4条件で0〜60Fを640×360へ出力（各61枚、計244枚）。
+- 全消去は全61Fで基準画像と全RGB画素が完全一致。
+- 刺繍単独の53Fは袖の範囲だけ483画素が変化。
+- 全ONで通常の連続再生が終了し、編集位置53Fへ復帰。
+- 実アプリログにerror/fail/exception/invalid/warningの記録なし。
+
+見方:
+- comparison-53F.png: 4条件の比較画像。
+- all-effects-preview.gif: 実アプリが出力した全61枚をまとめたGIF。
+- all-effects.dayo: Dayoメニュー「開く」から開ける、7種類ONのテストシーン。
+- before-test.dayo: テスト開始前のシーンの退避。
+- test-report.json: 画素比較の数値と検証範囲。
+- summarize_results.py: 保存済みのPNGを再照合するスクリプト。
+
+範囲: v1.40、別モデル、全モーフ、長時間再生、MP4符号化は未検証。
+6作品の単独ONシーンは生成のみで、単独出力を実施したのは刺繍です。
+
+2026-11-24追記: 同梱.dayoの資産参照を相対パスに更新し、画像保存先は
+アプリの現在のOutput設定を引き継ぐようにしました。連番出力前に保存先を指定してください。
+検証画像とキーフレームは変更していません。旧・現シーンのハッシュはscene-path-update.jsonに記録。

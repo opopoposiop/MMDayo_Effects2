@@ -1,0 +1,53 @@
+{
+  "blender": "4.5.3 LTS",
+  "mmd_tools": "4.5.0",
+  "index_count": 8136,
+  "contacts": "static const int ContactCount = 0;\nstatic const float4 Contacts[1] = {\n    float4(0, 0, 0, 0)\n};\n",
+  "fps": 30,
+  "current_frame": 60,
+  "animation": [
+    {
+      "object": "DemoDancer",
+      "action": null,
+      "slot": null
+    },
+    {
+      "object": "DemoDancer_arm",
+      "action": null,
+      "slot": null
+    },
+    {
+      "object": "DemoDancer_mesh",
+      "action": null,
+      "slot": null
+    }
+  ],
+  "control": {
+    "index_count": 8136,
+    "contacts": "static const int ContactCount = 2;\nstatic const float4 Contacts[2] = {\n    float4(23, 0.64999998, -0.55000001, -1), float4(50, 3.3499999, 0.55000001, 1)\n};\n",
+    "armature_action": "DemoDance_bone"
+  },
+  "control_vs_bundled_max_difference": {
+    "WristRibbon": {
+      "TrackFrames": 0.0,
+      "LeftHand": 4.999999999810711e-06,
+      "RightHand": 4.999999999810711e-06
+    },
+    "StepRipple": {
+      "ContactCount": 0.0,
+      "Contacts": 1.0000000028043132e-07
+    },
+    "PoseEcho": {
+      "expanded_triangle_positions": 6.000000000838668e-06
+    },
+    "CostumeEmbroidery": {
+      "FirstSleeveFace": 0.0,
+      "SleeveFaceCount": 0.0,
+      "SleeveUV": 3.9999999978945766e-08
+    }
+  },
+  "archived_hidden_equal_frames": 61,
+  "relocated_scene_model_path": "<REPOSITORY>/Example/DemoDancer.pmx",
+  "relocated_scene_uses_original_location": true,
+  "path_redaction_note": "Public copy: local paths replaced with repository placeholders; measured results are unchanged."
+}

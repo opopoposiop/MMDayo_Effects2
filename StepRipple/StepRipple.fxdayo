@@ -1,0 +1,118 @@
+#include <resources_pp.hlsli>
+using namespace Dayo;
+
+[YRZFX]
+{
+  "fx": {
+    "cereal_class_version": 0,
+    "category": "postprocess",
+    "stage": "scene",
+    "controllers": [
+      {
+        "name": "Off",
+        "controllerName": "(self)",
+        "item": "消去",
+        "type": "float"
+      },
+      {
+        "name": "Radius",
+        "controllerName": "(self)",
+        "item": "半径",
+        "type": "float"
+      },
+      {
+        "name": "Life",
+        "controllerName": "(self)",
+        "item": "寿命",
+        "type": "float"
+      },
+      {
+        "name": "Color",
+        "controllerName": "(self)",
+        "item": "暖色",
+        "type": "float"
+      },
+      {
+        "name": "Gain",
+        "controllerName": "(self)",
+        "item": "光量",
+        "type": "float"
+      },
+      {
+        "name": "B1",
+        "controllerName": "(self)",
+        "item": "床原点",
+        "type": "float3"
+      }
+    ],
+    "passes": [
+      {
+        "name": "Scene",
+        "type": "postprocess",
+        "vertexShader": "ScreenVS",
+        "pixelShader": "ScenePS",
+        "rasterizerDesc": {
+          "cullMode": "none"
+        }
+      }
+    ]
+  }
+}
+[HLSL]
+struct ScreenVertex {
+    float4 position : SV_POSITION;
+    float2 uv : TEXCOORD0;
+};
+
+ScreenVertex ScreenVS(float4 position : POSITION, float2 uv : TEXCOORD0)
+{
+    ScreenVertex result;
+    result.position = position;
+    result.uv = uv;
+    return result;
+}
+
+// Parameter z is forward view depth, the same unit as NormalDepth.w.
+void WorldRay(float2 uv, out float3 origin, out float3 stepPerDepth)
+{
+    float2 ndc = uv * float2(2, -2) + float2(-1, 1);
+    float2 scale = float2(ProjectionMatrix._11, ProjectionMatrix._22);
+    origin = CameraPosition;
+    stepPerDepth = CameraForward;
+    if (Perspective != 0) {
+        float2 slope = (ndc - float2(ProjectionMatrix._31, ProjectionMatrix._32)) / scale;
+        stepPerDepth += CameraRight * slope.x + CameraUp * slope.y;
+    } else {
+        float2 offset = (ndc - float2(ProjectionMatrix._41, ProjectionMatrix._42)) / scale;
+        origin += CameraRight * offset.x + CameraUp * offset.y;
+    }
+}
+
+#include "Contacts.hlsli"
+
+float4 ScenePS(ScreenVertex v) : SV_TARGET
+{
+    uint2 pix=uint2(v.position.xy);
+    float4 scene=ScreenTexture.Load(int3(pix,0));
+    float4 nd=NormalDepth[pix];
+    if (nd.w<=0 || nd.y<.80 || Off>=1) return scene;
+    float3 origin, ray;
+    WorldRay(v.uv,origin,ray);
+    float3 hit=origin+nd.w*ray-B1;
+    if (abs(hit.y)>.12) return scene;
+    float frame=FrameTime*30;
+    float life=18+18*saturate(Life);
+    float3 emission=0;
+    for (int i=0;i<ContactCount;++i) {
+        float4 event=Contacts[i];
+        float age=(frame-event.x)/life;
+        if (age<0 || age>=1) continue;
+        float dist=length(hit.xz-event.yz);
+        float radial=dist-(.16+age*(3.0+4*saturate(Radius)));
+        float band=1-smoothstep(.035,.13+.05*age,abs(radial));
+        float wake=.33*(1-smoothstep(.025,.1,abs(radial+.32)));
+        float3 cool=lerp(float3(.12,.82,1.15),float3(.36,.67,1.2),step(0,event.w));
+        emission+=lerp(cool,float3(1.3,.58,.27),saturate(Color))*(band+wake)*pow(1-age,1.45);
+    }
+    return float4(scene.rgb+emission*(1+2*saturate(Gain))*(1-saturate(Off)),scene.a);
+}

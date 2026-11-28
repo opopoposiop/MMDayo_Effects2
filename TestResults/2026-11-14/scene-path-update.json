@@ -1,0 +1,70 @@
+{
+  "date_jst": "2026-11-24",
+  "changes": [
+    "relative assetPath",
+    "inherit current Output destination",
+    "explicit app/module paths in generator"
+  ],
+  "scenes": {
+    "all-effects.dayo": {
+      "original_sha256": "8b7c7dd26da42ccd78eaf4f57a4d8d648c780f65b0b7bc2f730b811500b32fe8",
+      "current_sha256": "da400e9beb7e7676d0adda294eaf222c9e49b0ff05e5b8f3872ffbdaeeba3774",
+      "keyframes_sha256": "2ad50e2893e74d7251bbea8a3e8703252f77abe49224cfd27273a5607de55ec0",
+      "keyframes_unchanged": true
+    },
+    "all-hidden.dayo": {
+      "original_sha256": "0f3c71a6e94cea366dc6c2b277ce5da8882985da3d038923558b9c15d32b06c3",
+      "current_sha256": "c733d315dce353d5be77a816991f1d5232a749f131f97a6d5f362fd48147b8de",
+      "keyframes_sha256": "68c68495400eb72675f88cf759ce6be592fe2c1fd4e5ea889118be457029861b",
+      "keyframes_unchanged": true
+    },
+    "baseline.dayo": {
+      "original_sha256": "57fe9d4fd77f80cb85dc85586aa79fc214adf162c233fd22e98fdf29c1846680",
+      "current_sha256": "cb7b95958b6ab6d5e51a41f0ff7604b9e1a0c7d34f7639e8bd8a98300dc3a37c",
+      "keyframes_sha256": "c69e6cdd9b2c0673ef2734ff43f833526316e5a90c5d340700bc8428bacdb3e5",
+      "keyframes_unchanged": true
+    },
+    "CostumeEmbroidery.dayo": {
+      "original_sha256": "0d3837f957536ac2b63bd77cff5a729fbaae03ea00d9de45936a548afa2368fe",
+      "current_sha256": "ab074744ee6253341bb3949fd39c02782c54c10646c1d85044ed1b8a572027b7",
+      "keyframes_sha256": "4d39ccc97c31429ae1bea6b307ecbb9175fe3a1e6ec4aa5a1cadcf99009cd20b",
+      "keyframes_unchanged": true
+    },
+    "GoboLight.dayo": {
+      "original_sha256": "9fd71f344ed40d6c80028830ded1ce29dad7416afec6215be837d40f787ef434",
+      "current_sha256": "74174343b5249f92767eed7060a64a77d8766adbdcd5b08edbb96c576f421b5c",
+      "keyframes_sha256": "06b3e720122d8c43b0e434ee4723a9d57d6c7fae7f17d139cffab25372fcc3ed",
+      "keyframes_unchanged": true
+    },
+    "KiraParticles.dayo": {
+      "original_sha256": "2c21348cbfaafe1b99dae63166389c0c4164598cdfaba7a68096903efd442232",
+      "current_sha256": "61af342e6abf9c536ab65fc70da2220148ff6e7443dcc7eb855ae6966e4c8e12",
+      "keyframes_sha256": "3ab748ad66986ff5d7b3dd4a2ce869ee29593fb7c66196766ff3fe2e1fbd064b",
+      "keyframes_unchanged": true
+    },
+    "LowStageFog.dayo": {
+      "original_sha256": "4d8bf67e01808b458465cda359d5ec7163fa8ce08511241fb3ec17034f53a9f5",
+      "current_sha256": "ff708dcdfcc81c5b22782437681540746654eeba198ba0c883c81640c8f8e512",
+      "keyframes_sha256": "94847cc7972651e295d396e06cfa641d9a99120e6af3d60d80e76c1b7a0dbd33",
+      "keyframes_unchanged": true
+    },
+    "PoseEcho.dayo": {
+      "original_sha256": "f771bed43ce6b70a0f0148676c7b8450fe18fefd2368689ae68659cdd681d76d",
+      "current_sha256": "2a86ec4945dc56cd347775ecf13b1990185a6c543cb0f579ee3d023ede3784b1",
+      "keyframes_sha256": "83e9ae03255025bf9007c117ba363ae2806aef71c8b3ce9309cc8d81d57d57fc",
+      "keyframes_unchanged": true
+    },
+    "StepRipple.dayo": {
+      "original_sha256": "e19334bef63b88d582e62fd7bc617aa026885eaefe3307e1d23ffac7ebea4a9f",
+      "current_sha256": "9237d0b3604c5ca98d0ee985f62caf0a0bd37f3a8927de3d6e49add084870285",
+      "keyframes_sha256": "e07ca358850c1bb909f4f6881107d91386cc76d6747d0c2622ac130b2e2cd4c5",
+      "keyframes_unchanged": true
+    },
+    "WristRibbon.dayo": {
+      "original_sha256": "0be5ed5ae54f13666094fa50d97ea5676c92720ec7410bc3d598aac48802141e",
+      "current_sha256": "274d785443cccf966cdaa2fafd34cc385a07f81c9bf0e1cc959819549b4de1af",
+      "keyframes_sha256": "b4d982a690208294dbbd782475981fdfb81e9932e205a10eb976586121261d3f",
+      "keyframes_unchanged": true
+    }
+  }
+}

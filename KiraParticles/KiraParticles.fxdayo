@@ -1,0 +1,204 @@
+#include <resources_pp.hlsli>
+using namespace Dayo;
+
+[YRZFX]
+{
+  "fx": {
+    "cereal_class_version": 0,
+    "category": "postprocess",
+    "controllers": [
+      {
+        "name": "Off",
+        "controllerName": "(self)",
+        "item": "消去",
+        "type": "float"
+      },
+      {
+        "name": "Count",
+        "controllerName": "(self)",
+        "item": "粒数",
+        "type": "float"
+      },
+      {
+        "name": "Spread",
+        "controllerName": "(self)",
+        "item": "範囲",
+        "type": "float"
+      },
+      {
+        "name": "Speed",
+        "controllerName": "(self)",
+        "item": "速さ",
+        "type": "float"
+      },
+      {
+        "name": "Glow",
+        "controllerName": "(self)",
+        "item": "光量",
+        "type": "float"
+      },
+      {
+        "name": "Cool",
+        "controllerName": "(self)",
+        "item": "寒色",
+        "type": "float"
+      },
+      {
+        "name": "MoveX",
+        "item": "移動X",
+        "type": "float",
+        "controllerName": "(self)"
+      },
+      {
+        "name": "MoveY",
+        "item": "移動Y",
+        "type": "float",
+        "controllerName": "(self)"
+      },
+      {
+        "name": "MoveZ",
+        "item": "移動Z",
+        "type": "float",
+        "controllerName": "(self)"
+      }
+    ],
+    "passes": [
+      {
+        "name": "Scene",
+        "type": "postprocess",
+        "vertexShader": "ScreenVS",
+        "pixelShader": "ScenePS",
+        "rasterizerDesc": {
+          "cullMode": "none"
+        }
+      },
+      {
+        "name": "Indices",
+        "type": "compute",
+        "computeShader": "IndicesCS",
+        "outputSize": {
+          "absolute": true,
+          "dimension": 1,
+          "width": 384
+        },
+        "numthreads": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "UAV": [
+          {
+            "name": "DrawIndices"
+          }
+        ]
+      },
+      {
+        "name": "Geometry",
+        "type": "rasterizer",
+        "vertexShader": "GeometryVS",
+        "pixelShader": "GeometryPS",
+        "rasterModelTarget": "buffer",
+        "rasterIB": "DrawIndices",
+        "rasterizerDesc": {
+          "cullMode": "none"
+        },
+        "blendDesc": {
+          "renderTarget0": {
+            "blendEnable": true,
+            "srcBlend": "one",
+            "destBlend": "one",
+            "blendOp": "add",
+            "srcBlendAlpha": "zero",
+            "destBlendAlpha": "one",
+            "blendOpAlpha": "add"
+          }
+        }
+      }
+    ],
+    "buffers": [
+      {
+        "name": "DrawIndices",
+        "type": "uint",
+        "view": "UAV",
+        "size": {
+          "absolute": true,
+          "dimension": 1,
+          "width": 384
+        }
+      }
+    ]
+  }
+}
+[HLSL]
+struct ScreenVertex {
+    float4 position : SV_POSITION;
+    float2 uv : TEXCOORD0;
+};
+
+ScreenVertex ScreenVS(float4 position : POSITION, float2 uv : TEXCOORD0)
+{
+    ScreenVertex result;
+    result.position = position;
+    result.uv = uv;
+    return result;
+}
+
+#ifdef YRZ_PASS_Scene
+float4 ScenePS(ScreenVertex v) : SV_TARGET
+{
+    return ScreenTexture.Load(int3(v.position.xy, 0));
+}
+#endif
+
+#ifdef YRZ_PASS_Indices
+YRZ_NUMTHREADS
+void IndicesCS(uint3 id : SV_DispatchThreadID)
+{
+    DrawIndices[id.x] = id.x;
+}
+#endif
+
+#ifdef YRZ_PASS_Geometry
+struct Spark {
+    float4 position : SV_POSITION;
+    float2 local : TEXCOORD0;
+    float2 depthLight : TEXCOORD1;
+};
+
+float Rand(uint n)
+{
+    n ^= n >> 16; n *= 0x7feb352d; n ^= n >> 15; n *= 0x846ca68b; n ^= n >> 16;
+    return (n & 0x00ffffff) / 16777216.0;
+}
+
+Spark GeometryVS(uint index : SV_VertexID)
+{
+    uint corner = index % 6;
+    uint id = index/6, seed = id*9+73;
+    float t = FrameTime*(.25+saturate(Speed));
+    float3 p = float3(Rand(seed)-.5, frac(Rand(seed+1)+t*.07)-.5,Rand(seed+2)-.5);
+    float pulse = .5+.5*cos(6.283185*(Rand(seed+3) + t*(.4+.65*Rand(seed+4))));
+    p = (float3(0,7,0)+float3(MoveX,MoveY,MoveZ)*10) + p*float3(20,16,14)*(1+saturate(Spread)) + float3(.65*sin(t+seed),0,.55*cos(t+seed));
+    Spark o;
+    float4 center = mul(float4(p,1),ViewMatrix);
+    o.local = float2((corner==2 || corner==3 || corner==5) ? 1 : -1, (corner==1 || corner==4 || corner==5) ? 1 : -1);
+    float radius = (.065+.19*pow(Rand(seed+5),3))*(.5+pulse);
+    radius = min(radius,.035*(Perspective != 0 ? max(center.z,0) : 1)/max(.01,abs(ProjectionMatrix._22)));
+    center.xy += radius*o.local;
+    o.position = mul(center,ProjectionMatrix);
+    o.depthLight = float2(center.z,.2+.8*pulse*pulse);
+    if (id >= (uint)(32+32*saturate(Count)) || Off>=1) o.position = float4(2,2,1,1);
+    return o;
+}
+
+float4 GeometryPS(Spark s) : SV_TARGET
+{
+    float z = NormalDepth[uint2(s.position.xy)].w;
+    if (z > 0 && s.depthLight.x >= z) discard;
+    float2 p = abs(s.local);
+    float star = pow(saturate(1-min(p.x,p.y)*9),2)*pow(saturate(1-max(p.x,p.y)),1.6);
+    float glow = (exp(-6*dot(p,p)) + .9*star) * saturate(1-dot(p,p));
+    float3 tint = lerp(float3(1,.77,.43),float3(.48,.82,1),saturate(Cool));
+    return float4(tint*glow*s.depthLight.y*(1.4+3*saturate(Glow))*(1-saturate(Off)),0);
+}
+#endif

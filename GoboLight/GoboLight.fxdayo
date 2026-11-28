@@ -1,0 +1,121 @@
+#include <resources_pp.hlsli>
+using namespace Dayo;
+
+[YRZFX]
+{
+  "fx": {
+    "cereal_class_version": 0,
+    "category": "postprocess",
+    "stage": "scene",
+    "controllers": [
+      {
+        "name": "Off",
+        "controllerName": "(self)",
+        "item": "消去",
+        "type": "float"
+      },
+      {
+        "name": "Cone",
+        "controllerName": "(self)",
+        "item": "開き角",
+        "type": "float"
+      },
+      {
+        "name": "Spin",
+        "controllerName": "(self)",
+        "item": "回転速度",
+        "type": "float"
+      },
+      {
+        "name": "Gain",
+        "controllerName": "(self)",
+        "item": "光量",
+        "type": "float"
+      },
+      {
+        "name": "Cool",
+        "controllerName": "(self)",
+        "item": "寒色",
+        "type": "float"
+      },
+      {
+        "name": "B1",
+        "controllerName": "(self)",
+        "item": "灯体",
+        "type": "float3"
+      },
+      {
+        "name": "B2",
+        "controllerName": "(self)",
+        "item": "照射先",
+        "type": "float3"
+      }
+    ],
+    "passes": [
+      {
+        "name": "Scene",
+        "type": "postprocess",
+        "vertexShader": "ScreenVS",
+        "pixelShader": "ScenePS",
+        "rasterizerDesc": {
+          "cullMode": "none"
+        }
+      }
+    ]
+  }
+}
+[HLSL]
+struct ScreenVertex {
+    float4 position : SV_POSITION;
+    float2 uv : TEXCOORD0;
+};
+
+ScreenVertex ScreenVS(float4 position : POSITION, float2 uv : TEXCOORD0)
+{
+    ScreenVertex result;
+    result.position = position;
+    result.uv = uv;
+    return result;
+}
+
+// Parameter z is forward view depth, the same unit as NormalDepth.w.
+void WorldRay(float2 uv, out float3 origin, out float3 stepPerDepth)
+{
+    float2 ndc = uv * float2(2, -2) + float2(-1, 1);
+    float2 scale = float2(ProjectionMatrix._11, ProjectionMatrix._22);
+    origin = CameraPosition;
+    stepPerDepth = CameraForward;
+    if (Perspective != 0) {
+        float2 slope = (ndc - float2(ProjectionMatrix._31, ProjectionMatrix._32)) / scale;
+        stepPerDepth += CameraRight * slope.x + CameraUp * slope.y;
+    } else {
+        float2 offset = (ndc - float2(ProjectionMatrix._41, ProjectionMatrix._42)) / scale;
+        origin += CameraRight * offset.x + CameraUp * offset.y;
+    }
+}
+
+float4 ScenePS(ScreenVertex v) : SV_TARGET
+{
+    uint2 pixel = uint2(v.position.xy);
+    float4 scene = ScreenTexture.Load(int3(pixel,0));
+    float4 surface = NormalDepth[pixel];
+    if (surface.w <= 0 || Off >= 1 || distance(B1,B2) < .001) return scene;
+    float3 origin, ray;
+    WorldRay(v.uv,origin,ray);
+    float3 toHit = origin + ray*surface.w - B1;
+    float3 axis = normalize(B2-B1);
+    float along = dot(toHit,axis);
+    if (along <= .01) return scene;
+    float3 ref = abs(axis.y) > .95 ? float3(0,0,1) : float3(0,1,0);
+    float3 right = normalize(cross(ref,axis));
+    float2 q = float2(dot(toHit,right), dot(toHit,cross(axis,right)));
+    q /= along * (.32 + .6*saturate(Cone));
+    float a = FrameTime * (.10 + 1.4*saturate(Spin));
+    q = float2(cos(a)*q.x-sin(a)*q.y,sin(a)*q.x+cos(a)*q.y);
+    float stroke = min(abs(q.x),abs(q.y));
+    float window = smoothstep(.043,.074,stroke) * (1-smoothstep(.85,1,max(abs(q.x),abs(q.y))));
+    float incidence = saturate(dot(surface.xyz,-toHit/max(.01,length(toHit))));
+    float3 tint = lerp(float3(1,.69,.31),float3(.36,.69,1),saturate(Cool));
+    float energy = window*incidence*(.65+2*saturate(Gain))*(1-saturate(Off));
+    return float4(scene.rgb + tint*energy*(.15+.85*saturate(scene.rgb)),scene.a);
+}

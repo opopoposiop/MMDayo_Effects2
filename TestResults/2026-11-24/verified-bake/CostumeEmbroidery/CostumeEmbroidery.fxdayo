@@ -1,0 +1,109 @@
+#include <resources_pp.hlsli>
+using namespace Dayo;
+
+[YRZFX]
+{
+  "fx": {
+    "cereal_class_version": 0,
+    "category": "postprocess",
+    "stage": "scene",
+    "controllers": [
+      {
+        "name": "Off",
+        "controllerName": "(self)",
+        "item": "消去",
+        "type": "float"
+      },
+      {
+        "name": "Slot",
+        "controllerName": "(self)",
+        "item": "対象番号",
+        "type": "float"
+      },
+      {
+        "name": "Phase",
+        "controllerName": "(self)",
+        "item": "位相",
+        "type": "float"
+      },
+      {
+        "name": "Width",
+        "controllerName": "(self)",
+        "item": "光の幅",
+        "type": "float"
+      },
+      {
+        "name": "Warm",
+        "controllerName": "(self)",
+        "item": "暖色",
+        "type": "float"
+      },
+      {
+        "name": "Gain",
+        "controllerName": "(self)",
+        "item": "光量",
+        "type": "float"
+      }
+    ],
+    "textures": [
+      {
+        "name": "StitchMap",
+        "filename": "SleeveMask.png",
+        "type": "float4",
+        "view": "SRV"
+      }
+    ],
+    "samplers": [
+      {
+        "name": "StitchSampler",
+        "filter": "LINEAR",
+        "addressU": "WRAP",
+        "addressV": "CLAMP"
+      }
+    ],
+    "passes": [
+      {
+        "name": "Scene",
+        "type": "postprocess",
+        "vertexShader": "ScreenVS",
+        "pixelShader": "ScenePS",
+        "rasterizerDesc": {
+          "cullMode": "none"
+        }
+      }
+    ]
+  }
+}
+[HLSL]
+struct ScreenVertex {
+    float4 position : SV_POSITION;
+    float2 uv : TEXCOORD0;
+};
+
+ScreenVertex ScreenVS(float4 position : POSITION, float2 uv : TEXCOORD0)
+{
+    ScreenVertex result;
+    result.position = position;
+    result.uv = uv;
+    return result;
+}
+
+#include "SleeveUV.hlsli"
+
+float4 ScenePS(ScreenVertex v) : SV_TARGET
+{
+    uint2 pixel=uint2(v.position.xy);
+    float4 scene=ScreenTexture.Load(int3(pixel,0));
+    uint2 face=GBuffer1[pixel];
+    uint target=(uint)round(saturate(Slot)*20);
+    if (Off>=1 || face.x!=target || face.y<FirstSleeveFace || face.y>=FirstSleeveFace+SleeveFaceCount) return scene;
+    uint corner=(face.y-FirstSleeveFace)*3;
+    float2 bary=GBuffer2[pixel];
+    float2 uv=SleeveUV[corner]*(1-bary.x-bary.y)+SleeveUV[corner+1]*bary.x+SleeveUV[corner+2]*bary.y;
+    float2 stitch=StitchMap.SampleLevel(StitchSampler,uv,0).rg;
+    float scan=frac(FrameTime*.65+saturate(Phase));
+    float width=.09+.23*saturate(Width);
+    float beam=1-smoothstep(.02,width,abs(frac(stitch.g-scan+.5)-.5));
+    float3 tint=lerp(float3(.29,.91,1.32),float3(1.45,.64,.21),saturate(Warm));
+    return float4(scene.rgb+tint*stitch.r*(.09+beam)*(1.2+2*saturate(Gain))*(1-saturate(Off)),scene.a);
+}
